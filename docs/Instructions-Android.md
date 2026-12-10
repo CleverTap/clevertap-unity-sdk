@@ -62,7 +62,7 @@ implementation "androidx.media3:media3-exoplayer-hls:1.4.0"
 implementation "androidx.media3:media3-ui:1.4.0"
 ```
 
-Remove the old `com.google.android.exoplayer:*` lines. Without Media3, audio/video In-Apps are not shown and audio/video App Inbox messages are deleted from the device. If you also use CleverTap Push Templates or Geofence, update them to the versions released with 9.0.0 (Push Templates 2.8.0, Geofence 1.5.0).
+Remove the old `com.google.android.exoplayer:*` lines you added for CleverTap. If your own game code also uses ExoPlayer, keep the lines it needs (or migrate that code to Media3 too). Without Media3, audio/video In-Apps are not shown and audio/video App Inbox messages are deleted from the device. If you also use CleverTap Push Templates or Geofence, update them to the versions released with 9.0.0 (Push Templates 2.8.0, Geofence 1.5.0).
 
 ### Unity 6 – Application Entry Point Consideration
 

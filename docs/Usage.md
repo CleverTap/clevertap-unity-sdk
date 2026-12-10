@@ -69,7 +69,11 @@ newProps.Add("Identity", "player_123");
 CleverTap.OnUserLogin(newProps, "player_123");
 ```
 
-The setting is applied at build time (`CLEVERTAP_USE_CUSTOM_ID` in the AndroidManifest.xml, `CleverTapUseCustomId` in the iOS Info.plist). Without it, the native SDKs ignore the ID and CleverTap keeps creating its own. There is no way to change the CleverTap ID except at login. The SDK stores a custom ID with a prefix that depends on the platform: `__h` on Android and `-h` on iOS. So reading it back (for example with `ProfileGetCleverTapID()`) returns `__hplayer_123` on Android and `-hplayer_123` on iOS for `player_123`. On standalone and Editor builds the ID is ignored and a normal login is done.
+The setting is applied at build time (`CLEVERTAP_USE_CUSTOM_ID` in the AndroidManifest.xml, `CleverTapUseCustomId` in the iOS Info.plist). Without it, the native SDKs ignore the ID and CleverTap keeps creating its own. There is no way to change the CleverTap ID except at login.
+
+> **Note:** The custom ID is only used when the identity is new on this device. If `Identity` already belongs to a user who logged in before, CleverTap switches back to that user's existing CleverTap ID and ignores the one you pass.
+
+When a new custom ID is assigned, the SDK stores it with a platform prefix: `__h` on Android and `-h` on iOS. So reading it back (for example with `ProfileGetCleverTapID()`) returns `__hplayer_123` on Android and `-hplayer_123` on iOS for `player_123`. On standalone and Editor builds the ID is ignored and a normal login is done.
 
 #### Set Location to User Profile
 
@@ -341,7 +345,7 @@ CleverTap.ShowAppInbox(jsonStr);
 
 #### Android: required dependencies for App Inbox
 
-On Android, the App Inbox screen needs a few extra libraries. Add them to the `dependencies` block of your `mainTemplate.gradle` (or your own EDM4U dependencies file):
+On Android, the App Inbox screen needs a few extra libraries. Add them to the `dependencies` block of your `mainTemplate.gradle` (**Project Settings → Player → Android → Publishing Settings → Custom Main Gradle Template**):
 
 ```gradle
 implementation 'androidx.appcompat:appcompat:1.7.0'

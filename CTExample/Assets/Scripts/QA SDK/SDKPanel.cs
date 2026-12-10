@@ -175,6 +175,9 @@ namespace CTExample
             Toast.Show($"Locale set to {locale}");
         }
 
+        // Bumped on every custom-ID login so a check from an earlier tap doesn't report a false mismatch
+        private int customIdLoginGeneration;
+
         // Needs "Use Custom Clever Tap Id" on in CleverTap Settings, otherwise the native SDKs ignore the ID
         public void CallLoginWithCustomCleverTapId()
         {
@@ -185,16 +188,20 @@ namespace CTExample
 
             Logger.Log($"[CustomId] OnUserLogin with CleverTap ID {cleverTapId} called");
             Toast.Show($"Logging in as {cleverTapId}");
-            StartCoroutine(LogCleverTapIdAfterLogin(cleverTapId));
+            StartCoroutine(LogCleverTapIdAfterLogin(cleverTapId, ++customIdLoginGeneration));
         }
 
-        private IEnumerator LogCleverTapIdAfterLogin(string expectedId)
+        private IEnumerator LogCleverTapIdAfterLogin(string expectedId, int generation)
         {
             // The profile switch is async, so wait before reading the ID back.
             // GetCleverTapID() returns empty on Android (the ID arrives in OnCleverTapInitCleverTapIdCallback),
             // so read it with ProfileGetCleverTapID(). The native SDKs store a custom ID with a prefix:
             // "__h" on Android, "-h" on iOS.
             yield return new WaitForSeconds(2f);
+            if (generation != customIdLoginGeneration)
+            {
+                yield break; // a newer login started; only its check is meaningful
+            }
             string currentId = CleverTap.ProfileGetCleverTapID() ?? "";
             bool matches = currentId == expectedId || currentId == "__h" + expectedId || currentId == "-h" + expectedId;
             Logger.Log($"[CustomId] ProfileGetCleverTapID() = {currentId} (expected __h{expectedId} on Android or -h{expectedId} on iOS)");

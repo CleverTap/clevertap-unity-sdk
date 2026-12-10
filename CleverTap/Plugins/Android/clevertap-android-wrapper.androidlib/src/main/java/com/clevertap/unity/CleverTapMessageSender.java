@@ -158,7 +158,7 @@ public class CleverTapMessageSender {
         if (CleverTapAPI.getDebugLevel() >= CleverTapAPI.LogLevel.DEBUG.intValue()) {
             Log.d(LOG_TAG, prefix + callback.callbackName + ":" + data);
         } else if (CleverTapAPI.getDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.d(LOG_TAG, prefix + callback.callbackName);
+            Log.i(LOG_TAG, prefix + callback.callbackName);
         }
     }
 
