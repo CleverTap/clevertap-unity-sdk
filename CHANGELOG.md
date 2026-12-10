@@ -1,9 +1,24 @@
 Change Log
 ==========
 
-Unreleased
+Version 5.7.0 *(Dec 2026)*
 -------------------------------------------
+- Updated to [CleverTap Android SDK v9.0.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md)
+- Updated to [CleverTap iOS SDK v7.9.2](https://github.com/CleverTap/clevertap-ios-sdk/releases/tag/7.9.2)
+- **Breaking (Android):** CleverTap Android SDK 9.0.0 no longer supports ExoPlayer. Add AndroidX Media3 (`androidx.media3:media3-exoplayer`, `media3-exoplayer-hls`, `media3-ui`) to show audio and video In-Apps and App Inbox messages; without it, audio/video In-Apps are not shown and audio/video inbox messages are deleted from the device. See `docs/Instructions-Android.md`.
+- **Breaking (iOS):** The CleverTap iOS SDK now needs iOS 15.0 or higher (from 7.9.1). Set **Target minimum iOS Version** to 15.0.
+- **Change (iOS):** CocoaPods trunk is read-only from December 2, 2026. `CleverTapDependencies.xml` now adds CleverTap's spec repo (`https://github.com/CleverTap/podspecs.git`) and the CocoaPods CDN as Podfile sources.
+- **New:** `GetActiveNotificationCount(Action<int> callback)` — returns how many of the app's notifications are currently shown in the notification tray, so you can show your own badge or counter. Counts all of the app's notifications, not only CleverTap's. Returns 0 on standalone and Editor builds.
+- **New:** The SDK now registers its own name and version (`Unity`, e.g. `50700` for 5.7.0) with the native CleverTap SDKs, so CleverTap can tell which Unity SDK version sent the data. No code change needed.
 - **New:** `OnUserLogin(properties, cleverTapID)` — log a user in with your own CleverTap ID (e.g. your player account ID). Turn on **Use Custom Clever Tap Id** in CleverTap Settings; it writes `CLEVERTAP_USE_CUSTOM_ID` to the AndroidManifest.xml and `CleverTapUseCustomId` to the iOS Info.plist at build time. Without the setting, the native SDKs ignore the ID. On standalone and Editor builds the ID is ignored and a normal login is done.
+- **Fix (iOS):** The App Inbox `tabBackgroundColor` style key overwrote the navigation bar colour. It is Android only and is now ignored on iOS.
+- **Fix:** App Inbox tab colours now work on both platforms with the same keys. iOS accepts the Android keys `selectedTabColor`, `unselectedTabColor` and `selectedTabIndicatorColor`; Android accepts the iOS keys `tabSelectedTextColor`, `tabUnSelectedTextColor` and `tabSelectedBgColor`. `firstTabTitle` is now applied on iOS too.
+- **Fix (Android):** `GetInboxMessageForId()` threw an exception for an unknown or deleted message ID. It now returns an empty result (`null` for the parsed overload).
+- **Fix (Android):** `GetUserEventLog()` and `GetUserEventLogCount()` with a `null` event name threw an exception instead of calling back.
+- **Fix (Android):** Removed outdated copies of the CleverTap In-App and App Inbox layouts and images from the Android wrapper (from SDK 3.0.0, using pre-AndroidX classes). The native SDK's own layouts are used. If you installed the SDK by importing the `.unitypackage`, delete the old `clevertap-android-wrapper.androidlib/res` folder yourself, because a package import does not remove files.
+- **Fix (Android):** The wrapper logged every callback payload (profile data, CleverTap ID, push payloads, deep links, inbox messages) to logcat, also in release builds. Payloads are now logged only when the CleverTap debug level is DEBUG or higher.
+- **Docs (Android):** The push service in the integration guide is now declared with `android:exported="false"`. Firebase delivers messages through its own protected receiver, so the service does not need to be exported; exported, any app on the device could make CleverTap show a notification. Update your `AndroidManifest.xml` the same way.
+- **Docs:** Listed the Android libraries the App Inbox needs (`material`, `appcompat`, `recyclerview`, `viewpager`, `glide`, Media3), in `docs/Usage.md`.
 - **Docs:** `SetApplicationIconBadgeNumber()` is iOS only. On Android, the app icon badge is turned on per channel with the `showBadge` argument of `CreateNotificationChannel()`, and a push can set its own count with the `wzrk_bc` payload key.
 
 Version 5.6.0 *(Oct 2026)*

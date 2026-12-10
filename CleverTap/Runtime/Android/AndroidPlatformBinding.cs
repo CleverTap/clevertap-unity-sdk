@@ -224,7 +224,7 @@ namespace CleverTapSDK.Android {
 
         internal override JSONClass GetInboxMessageForId(string messageId)
         {
-            string jsonString = CleverTapAndroidJNI.CleverTapJNIInstance.Call<string>("getInboxMessageForId", messageId);
+            string jsonString = CleverTapAndroidJNI.CleverTapJNIInstance.Call<string>("getInboxMessageForId", messageId ?? "");
             JSONClass json;
             try
             {
@@ -241,7 +241,7 @@ namespace CleverTapSDK.Android {
 
         internal override CleverTapInboxMessage GetInboxMessageForIdParsed(string messageId)
         {
-            string jsonString = CleverTapAndroidJNI.CleverTapJNIInstance.Call<string>("getInboxMessageForId", messageId);
+            string jsonString = CleverTapAndroidJNI.CleverTapJNIInstance.Call<string>("getInboxMessageForId", messageId ?? "");
             try
             {
                 return CleverTapInboxMessageJSONParser.ParseJsonMessage(jsonString);
@@ -532,13 +532,13 @@ namespace CleverTapSDK.Android {
 
         internal override void GetUserEventLog(string eventName, CleverTapCallback<UserEventLog> callback)
         {
-            CleverTapAndroidJNI.CleverTapJNIInstance.Call("getUserEventLog", eventName,
+            CleverTapAndroidJNI.CleverTapJNIInstance.Call("getUserEventLog", eventName ?? "",
              new AndroidPluginCallback(message => { callback?.Invoke(UserEventLog.Parse(message)); }));
         }
 
         internal override void GetUserEventLogCount(string eventName, CleverTapCallback<int> callback)
         {
-            CleverTapAndroidJNI.CleverTapJNIInstance.Call("getUserEventLogCount", eventName,
+            CleverTapAndroidJNI.CleverTapJNIInstance.Call("getUserEventLogCount", eventName ?? "",
              new AndroidPluginIntCallback(count => { callback?.Invoke(count); }));
         }
 

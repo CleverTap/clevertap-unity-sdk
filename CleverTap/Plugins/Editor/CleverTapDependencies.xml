@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <dependencies>
     <androidPackages>
-        <androidPackage spec="com.clevertap.android:clevertap-android-sdk:8.5.0" />
+        <androidPackage spec="com.clevertap.android:clevertap-android-sdk:9.0.0" />
     </androidPackages>
     <iosPods>
-        <iosPod name="CleverTap-iOS-SDK" version="7.9.0" minTargetSdk="9.0" />
+        <!-- CocoaPods trunk is read-only from December 2, 2026. New CleverTap pods are
+             published to CleverTap's own spec repo; keep the CDN for all other pods. -->
+        <sources>
+            <source>https://github.com/CleverTap/podspecs.git</source>
+            <source>https://cdn.cocoapods.org/</source>
+        </sources>
+        <iosPod name="CleverTap-iOS-SDK" version="7.9.2" minTargetSdk="15.0" />
     </iosPods>
 </dependencies>

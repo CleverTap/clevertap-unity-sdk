@@ -4,6 +4,8 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
+import com.clevertap.android.sdk.CleverTapAPI;
+
 import com.unity3d.player.UnityPlayer;
 
 import java.util.HashMap;
@@ -123,7 +125,7 @@ public class CleverTapMessageSender {
         }
 
         messageBuffer.add(messageData);
-        Log.i(LOG_TAG, "Message buffered " + callback.callbackName + ":" + messageData);
+        logMessage("Message buffered ", callback, messageData);
     }
 
     private void sendMessage(@NonNull CleverTapUnityCallback callback, @NonNull String data) {
@@ -138,14 +140,26 @@ public class CleverTapMessageSender {
             }
             case DIRECT_CALLBACK: {
                 if (callback.pluginCallback == null) {
-                    Log.d(LOG_TAG, "Message not sent, direct callback is null for " + callback.callbackName + ":" + data);
+                    logMessage("Message not sent, direct callback is null for ", callback, data);
                     return;
                 }
                 callback.pluginCallback.Invoke(data);
                 break;
             }
         }
-        Log.i(LOG_TAG, "Message sent " + callback.callbackName + ":" + data);
+        logMessage("Message sent ", callback, data);
+    }
+
+    /**
+     * Callback payloads can hold profile data, IDs, push payloads and deep links, so they are only
+     * logged when the CleverTap debug level is DEBUG (2) or higher. Otherwise only the callback name is logged.
+     */
+    private static void logMessage(@NonNull String prefix, @NonNull CleverTapUnityCallback callback, @NonNull String data) {
+        if (CleverTapAPI.getDebugLevel() >= CleverTapAPI.LogLevel.DEBUG.intValue()) {
+            Log.d(LOG_TAG, prefix + callback.callbackName + ":" + data);
+        } else if (CleverTapAPI.getDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()) {
+            Log.d(LOG_TAG, prefix + callback.callbackName);
+        }
     }
 
     private Map<CleverTapUnityCallback, MessageBuffer> createBuffersMap(boolean enableBuffers) {

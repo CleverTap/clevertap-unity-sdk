@@ -339,6 +339,25 @@ string jsonStr = Json.Serialize(styleConfig);
 CleverTap.ShowAppInbox(jsonStr);
 ```
 
+#### Android: required dependencies for App Inbox
+
+On Android, the App Inbox screen needs a few extra libraries. Add them to the `dependencies` block of your `mainTemplate.gradle` (or your own EDM4U dependencies file):
+
+```gradle
+implementation 'androidx.appcompat:appcompat:1.7.0'
+implementation 'androidx.recyclerview:recyclerview:1.3.2'
+implementation 'androidx.viewpager:viewpager:1.0.0'
+implementation 'com.google.android.material:material:1.12.0'
+implementation 'com.github.bumptech.glide:glide:4.12.0'
+
+// Only if your inbox or in-app messages contain audio or video
+implementation 'androidx.media3:media3-exoplayer:1.4.0'
+implementation 'androidx.media3:media3-exoplayer-hls:1.4.0'
+implementation 'androidx.media3:media3-ui:1.4.0'
+```
+
+> **Note:** From CleverTap Android SDK 9.0.0, audio and video playback uses AndroidX Media3 instead of ExoPlayer. If Media3 is missing, audio/video in-app messages are not shown and audio/video inbox messages are skipped.
+
 #### Dismiss the App Inbox
 
 ```csharp

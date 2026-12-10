@@ -588,21 +588,25 @@ static BOOL shouldDisableBuffers = YES;
     if (navigationTintColor) {
         _config.navigationTintColor = [self ct_colorWithHexString:navigationTintColor alpha:1.0];
     }
-    NSString *tabBackgroundColor = [dict valueForKey:@"tabBackgroundColor"];
-    if (tabBackgroundColor) {
-        _config.navigationBarTintColor = [self ct_colorWithHexString:tabBackgroundColor alpha:1.0];
-    }
-    NSString *tabSelectedBgColor = [dict valueForKey:@"tabSelectedBgColor"];
+    // "tabBackgroundColor" and "backButtonColor" are Android only: CleverTapInboxStyleConfig has no
+    // matching property. (tabBackgroundColor used to be applied to the nav bar here by mistake.)
+    // The tab keys below accept the iOS names and, when those are not set, the Android names, so the
+    // same style dictionary works on both platforms.
+    NSString *tabSelectedBgColor = [dict valueForKey:@"tabSelectedBgColor"] ?: [dict valueForKey:@"selectedTabIndicatorColor"];
     if (tabSelectedBgColor) {
         _config.tabSelectedBgColor = [self ct_colorWithHexString:tabSelectedBgColor alpha:1.0];
     }
-    NSString *tabSelectedTextColor = [dict valueForKey:@"tabSelectedTextColor"];
+    NSString *tabSelectedTextColor = [dict valueForKey:@"tabSelectedTextColor"] ?: [dict valueForKey:@"selectedTabColor"];
     if (tabSelectedTextColor) {
         _config.tabSelectedTextColor = [self ct_colorWithHexString:tabSelectedTextColor alpha:1.0];
     }
-    NSString *tabUnSelectedTextColor = [dict valueForKey:@"tabUnSelectedTextColor"];
+    NSString *tabUnSelectedTextColor = [dict valueForKey:@"tabUnSelectedTextColor"] ?: [dict valueForKey:@"unselectedTabColor"];
     if (tabUnSelectedTextColor) {
         _config.tabUnSelectedTextColor = [self ct_colorWithHexString:tabUnSelectedTextColor alpha:1.0];
+    }
+    NSString *firstTabTitle = [dict valueForKey:@"firstTabTitle"];
+    if (firstTabTitle) {
+        _config.firstTabTitle = firstTabTitle;
     }
     NSString *noMessageTextColor = [dict valueForKey:@"noMessageTextColor"];
     if (noMessageTextColor) {

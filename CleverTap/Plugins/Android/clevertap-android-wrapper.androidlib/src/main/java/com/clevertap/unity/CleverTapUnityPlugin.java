@@ -556,8 +556,10 @@ public class CleverTapUnityPlugin {
     }
 
     public void getUserEventLogCount(final String eventName, PluginIntCallback callback) {
+        // The SDK (9.0.0+) throws IllegalStateException for a null event name, which would kill the
+        // background thread and never call back.
         backgroundExecutor.execute(
-                () -> clevertap.getUserEventLogCount(eventName),
+                () -> eventName == null ? 0 : clevertap.getUserEventLogCount(eventName),
                 callback::Invoke
         );
     }
@@ -573,7 +575,7 @@ public class CleverTapUnityPlugin {
 
     public void getUserEventLog(final String eventName, PluginCallback callback) {
         backgroundExecutor.execute(
-                () -> clevertap.getUserEventLog(eventName),
+                () -> eventName == null ? null : clevertap.getUserEventLog(eventName),
                 result -> callback.Invoke(JsonConverter.userEventLogToJSON(result).toString())
         );
     }
@@ -701,7 +703,12 @@ public class CleverTapUnityPlugin {
     }
 
     public String getInboxMessageForId(String messageId) {
-        return clevertap.getInboxMessageForId(messageId).getData().toString();
+        // The SDK returns null for an unknown or deleted message id.
+        CTInboxMessage message = clevertap.getInboxMessageForId(messageId);
+        if (message == null || message.getData() == null) {
+            return "{}";
+        }
+        return message.getData().toString();
     }
 
     public void deleteInboxMessageForId(String messageId) {
@@ -1369,6 +1376,16 @@ public class CleverTapUnityPlugin {
         }
     }
 
+    private static String optStringWithFallback(JSONObject object, String key, String fallbackKey) throws JSONException {
+        if (object.has(key)) {
+            return object.getString(key);
+        }
+        if (object.has(fallbackKey)) {
+            return object.getString(fallbackKey);
+        }
+        return null;
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static CTInboxStyleConfig toStyleConfig(JSONObject object) throws JSONException {
         CTInboxStyleConfig styleConfig = new CTInboxStyleConfig();
@@ -1394,14 +1411,19 @@ public class CleverTapUnityPlugin {
         if (object.has("backButtonColor")) {
             styleConfig.setBackButtonColor(object.getString("backButtonColor"));
         }
-        if (object.has("selectedTabColor")) {
-            styleConfig.setSelectedTabColor(object.getString("selectedTabColor"));
+        // Tab keys accept the Android names and, when those are not set, the iOS names, so the same
+        // style dictionary works on both platforms.
+        String selectedTabColor = optStringWithFallback(object, "selectedTabColor", "tabSelectedTextColor");
+        if (selectedTabColor != null) {
+            styleConfig.setSelectedTabColor(selectedTabColor);
         }
-        if (object.has("unselectedTabColor")) {
-            styleConfig.setUnselectedTabColor(object.getString("unselectedTabColor"));
+        String unselectedTabColor = optStringWithFallback(object, "unselectedTabColor", "tabUnSelectedTextColor");
+        if (unselectedTabColor != null) {
+            styleConfig.setUnselectedTabColor(unselectedTabColor);
         }
-        if (object.has("selectedTabIndicatorColor")) {
-            styleConfig.setSelectedTabIndicatorColor(object.getString("selectedTabIndicatorColor"));
+        String selectedTabIndicatorColor = optStringWithFallback(object, "selectedTabIndicatorColor", "tabSelectedBgColor");
+        if (selectedTabIndicatorColor != null) {
+            styleConfig.setSelectedTabIndicatorColor(selectedTabIndicatorColor);
         }
         if (object.has("tabBackgroundColor")) {
             styleConfig.setTabBackgroundColor(object.getString("tabBackgroundColor"));

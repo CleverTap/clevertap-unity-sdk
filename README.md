@@ -25,11 +25,12 @@ To get started, sign up [here](https://clevertap.com/live-product-demo/).
 | Unity Editor | 2021.3 LTS |
 | Android API level | 26 |
 | Android compile / target SDK | 36 |
-| iOS deployment target | 9.0 |
+| Android Gradle Plugin (AGP) | 8.1.1 (required by CleverTap Android SDK 9.0.0) |
+| iOS deployment target | 15.0 (CleverTap iOS SDK 7.9.1+) |
 
 ### ⚠️ Android — Java 17 Required
 
-CleverTap Android SDK 8.x uses AGP (Android Gradle Plugin) 8.x, which requires **Java 17**. Unity ships with a bundled JDK 11 that will cause the Android build to fail.
+CleverTap Android SDK 8.x and 9.x use AGP (Android Gradle Plugin) 8.x, which requires **Java 17**. Unity ships with a bundled JDK 11 that will cause the Android build to fail.
 
 **You must configure an external JDK 17 before building for Android:**
 
@@ -41,6 +42,15 @@ The `AndroidProjectPostProcessor` automatically patches the generated Gradle fil
 ### iOS — CocoaPods Required
 
 iOS builds require [CocoaPods](https://cocoapods.org/) to resolve the CleverTap iOS SDK dependency. Run `pod repo update` after upgrading the iOS SDK version.
+
+CocoaPods trunk became read-only on December 2, 2026, so new CleverTap iOS SDK versions are published to CleverTap's own spec repo. The SDK's `CleverTapDependencies.xml` adds `https://github.com/CleverTap/podspecs.git` and `https://cdn.cocoapods.org/` as Podfile sources, so EDM4U-generated Podfiles pick them up. If you maintain your own Podfile, add both lines at the top:
+
+```ruby
+source 'https://github.com/CleverTap/podspecs.git'
+source 'https://cdn.cocoapods.org/'
+```
+
+The CleverTap iOS SDK needs an iOS deployment target of **15.0** or higher (**Player Settings → iOS → Target minimum iOS Version**). If other pods (for example `SDWebImage`) set a lower minimum, raise them to 15.0 in a Podfile `post_install` hook.
 
 ---
 
