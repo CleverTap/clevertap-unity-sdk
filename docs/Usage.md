@@ -59,6 +59,22 @@ newProps.Add("Identity", "123456");
 CleverTap.OnUserLogin(newProps);
 ```
 
+#### Log in with your own CleverTap ID
+
+By default CleverTap creates its own ID for each user profile. To use your own ID instead (for example your player account ID), turn on **Use Custom Clever Tap Id** in **Assets → CleverTap Settings**, rebuild the app, and pass the ID when the user logs in:
+
+```csharp
+Dictionary<string, object> newProps = new Dictionary<string, object>();
+newProps.Add("Identity", "player_123");
+CleverTap.OnUserLogin(newProps, "player_123");
+```
+
+The setting is applied at build time (`CLEVERTAP_USE_CUSTOM_ID` in the AndroidManifest.xml, `CleverTapUseCustomId` in the iOS Info.plist). Without it, the native SDKs ignore the ID and CleverTap keeps creating its own. There is no way to change the CleverTap ID except at login.
+
+> **Note:** The custom ID is only used when the identity is new on this device. If `Identity` already belongs to a user who logged in before, CleverTap switches back to that user's existing CleverTap ID and ignores the one you pass.
+
+When a new custom ID is assigned, the SDK stores it with a platform prefix: `__h` on Android and `-h` on iOS. So reading it back (for example with `ProfileGetCleverTapID()`) returns `__hplayer_123` on Android and `-hplayer_123` on iOS for `player_123`. On standalone and Editor builds the ID is ignored and a normal login is done.
+
 #### Set Location to User Profile
 
 ```csharp
@@ -327,6 +343,25 @@ string jsonStr = Json.Serialize(styleConfig);
 CleverTap.ShowAppInbox(jsonStr);
 ```
 
+#### Android: required dependencies for App Inbox
+
+On Android, the App Inbox screen needs a few extra libraries. Add them to the `dependencies` block of your `mainTemplate.gradle` (**Project Settings → Player → Android → Publishing Settings → Custom Main Gradle Template**):
+
+```gradle
+implementation 'androidx.appcompat:appcompat:1.7.0'
+implementation 'androidx.recyclerview:recyclerview:1.3.2'
+implementation 'androidx.viewpager:viewpager:1.0.0'
+implementation 'com.google.android.material:material:1.12.0'
+implementation 'com.github.bumptech.glide:glide:4.12.0'
+
+// Only if your inbox or in-app messages contain audio or video
+implementation 'androidx.media3:media3-exoplayer:1.4.0'
+implementation 'androidx.media3:media3-exoplayer-hls:1.4.0'
+implementation 'androidx.media3:media3-ui:1.4.0'
+```
+
+> **Note:** From CleverTap Android SDK 9.0.0, audio and video playback uses AndroidX Media3 instead of ExoPlayer. If Media3 is missing, audio/video in-app messages are not shown and audio/video inbox messages are skipped.
+
 #### Dismiss the App Inbox
 
 ```csharp
@@ -426,6 +461,21 @@ CleverTap.SetDebugLevel(CLEVERTAP_DEBUG_LEVEL);
 ```csharp
 CleverTap.CreateNotificationChannel("YourChannelId", "Your Channel Name", "Your Channel Description", 5, true);
 ```
+
+The last argument, `showBadge`, controls the app icon badge on Android: when it is `true`, the launcher shows a badge on the app icon while a notification from that channel is unread. Android has no API for the app to set a badge number. A push can carry its own count instead: the Android SDK reads `wzrk_bc` (badge count) and `wzrk_bi` (badge icon type) from the push payload and applies them to the notification. Whether the launcher shows a number or only a dot depends on the device. `SetApplicationIconBadgeNumber` only works on iOS.
+
+#### Get the number of notifications in the tray
+
+Use this to build your own badge, for example an unread indicator in your game's UI, or an app icon badge on Android with a launcher badge library of your choice. It returns how many of your app's notifications are currently shown in the notification tray (Android) or Notification Center (iOS). Notifications the user has opened or dismissed are not counted.
+
+```csharp
+CleverTap.GetActiveNotificationCount(count => {
+    Debug.Log($"{count} notification(s) in the tray");
+    // e.g. update your badge here
+});
+```
+
+The result arrives in the callback. On Android, group summary notifications are not counted. On standalone and Editor builds the count is always 0. Call it again whenever you need a fresh value, for example when the app comes back to the foreground.
 
 #### Delete Notification Channel
 

@@ -21,6 +21,10 @@ namespace CleverTapSDK.Android {
             CleverTapLogger.Log("Start: CleverTap binding for Android.");
         }
 
+        internal override void GetActiveNotificationCount(int callbackId) {
+            CleverTapAndroidJNI.CleverTapJNIStatic.CallStatic("getActiveNotificationCount", CleverTapAndroidJNI.ApplicationContext, callbackId);
+        }
+
         internal override void CreateNotificationChannel(string channelId, string channelName, string channelDescription, int importance, bool showBadge) {
             CleverTapAndroidJNI.CleverTapJNIStatic.CallStatic("createNotificationChannel", CleverTapAndroidJNI.ApplicationContext, channelId, channelName, channelDescription, importance, showBadge);
         }
@@ -220,7 +224,7 @@ namespace CleverTapSDK.Android {
 
         internal override JSONClass GetInboxMessageForId(string messageId)
         {
-            string jsonString = CleverTapAndroidJNI.CleverTapJNIInstance.Call<string>("getInboxMessageForId", messageId);
+            string jsonString = CleverTapAndroidJNI.CleverTapJNIInstance.Call<string>("getInboxMessageForId", messageId ?? "");
             JSONClass json;
             try
             {
@@ -237,7 +241,7 @@ namespace CleverTapSDK.Android {
 
         internal override CleverTapInboxMessage GetInboxMessageForIdParsed(string messageId)
         {
-            string jsonString = CleverTapAndroidJNI.CleverTapJNIInstance.Call<string>("getInboxMessageForId", messageId);
+            string jsonString = CleverTapAndroidJNI.CleverTapJNIInstance.Call<string>("getInboxMessageForId", messageId ?? "");
             try
             {
                 return CleverTapInboxMessageJSONParser.ParseJsonMessage(jsonString);
@@ -306,6 +310,11 @@ namespace CleverTapSDK.Android {
 
         internal override void OnUserLogin(Dictionary<string, object> properties) {
             CleverTapAndroidJNI.CleverTapJNIInstance.Call("onUserLogin", Json.Serialize(properties.ConvertDateObjects()));
+        }
+
+        internal override void OnUserLogin(Dictionary<string, object> properties, string cleverTapID) {
+            // A null string arg makes Unity's JNI look for an Object parameter and miss onUserLogin(String, String)
+            CleverTapAndroidJNI.CleverTapJNIInstance.Call("onUserLogin", Json.Serialize(properties.ConvertDateObjects()), cleverTapID ?? "");
         }
 
         internal override void ProfileAddMultiValueForKey(string key, string val) {
@@ -523,13 +532,13 @@ namespace CleverTapSDK.Android {
 
         internal override void GetUserEventLog(string eventName, CleverTapCallback<UserEventLog> callback)
         {
-            CleverTapAndroidJNI.CleverTapJNIInstance.Call("getUserEventLog", eventName,
+            CleverTapAndroidJNI.CleverTapJNIInstance.Call("getUserEventLog", eventName ?? "",
              new AndroidPluginCallback(message => { callback?.Invoke(UserEventLog.Parse(message)); }));
         }
 
         internal override void GetUserEventLogCount(string eventName, CleverTapCallback<int> callback)
         {
-            CleverTapAndroidJNI.CleverTapJNIInstance.Call("getUserEventLogCount", eventName,
+            CleverTapAndroidJNI.CleverTapJNIInstance.Call("getUserEventLogCount", eventName ?? "",
              new AndroidPluginIntCallback(count => { callback?.Invoke(count); }));
         }
 
