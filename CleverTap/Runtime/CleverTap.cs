@@ -552,6 +552,15 @@ namespace CleverTapSDK {
             cleverTapBinding.SetApplicationIconBadgeNumber(num);
 
         /// <summary>
+        /// Sets what happens on iOS when a push arrives while the game is open, for example
+        /// NotificationCenterOnly during a match and ShowBanner in menus. Overrides the
+        /// "Present notification on foreground" setting until the app is restarted.
+        /// iOS only; does nothing on Android, standalone and Editor builds.
+        /// </summary>
+        public static void SetForegroundPushMode(CleverTapForegroundPushMode mode) =>
+            cleverTapBinding.SetForegroundPushMode(mode);
+
+        /// <summary>
         /// Gets the number of this app's notifications currently shown in the notification tray / Notification Center,
         /// e.g. to show your own app icon badge or in-game unread indicator. The result arrives in the callback.
         /// Android: notifications still showing in the tray (group summaries not counted).

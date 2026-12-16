@@ -496,6 +496,26 @@ CleverTap.GetActiveNotificationCount(count => {
 
 The result arrives in the callback. On Android, group summary notifications are not counted. On standalone and Editor builds the count is always 0. Call it again whenever you need a fresh value, for example when the app comes back to the foreground.
 
+#### iOS: choose what happens when a push arrives during the game
+
+By default, a push that arrives while the game is open is handled by the **Present Notification On Foreground** setting. To change it while the game runs, for example to keep pushes from interrupting a match, call:
+
+```csharp
+// During a match: no banner and no sound; the push waits in Notification Center
+CleverTap.SetForegroundPushMode(CleverTapForegroundPushMode.NotificationCenterOnly);
+
+// Back in the menus: show pushes as a banner, like when the game is in the background
+CleverTap.SetForegroundPushMode(CleverTapForegroundPushMode.ShowBanner);
+```
+
+| Mode | What happens |
+|------|--------------|
+| `ShowBanner` | Banner, sound and badge. Default when the setting is on. |
+| `OpenImmediately` | No banner. The push is handled as if it was tapped: its deep link opens and a Notification Clicked event is recorded. Default when the setting is off. |
+| `NotificationCenterOnly` | No banner, no sound, nothing opens. The player can open the push later from Notification Center. |
+
+The choice lasts until the app is restarted. iOS only; it does nothing on Android, standalone and Editor builds.
+
 #### iOS: rich push (images, GIFs, video) and push templates
 
 iOS needs app extensions to show images and video in a push, or CleverTap push templates such as carousels. The SDK can add them to the Xcode project for you. In **Assets > CleverTap Settings**, turn on:

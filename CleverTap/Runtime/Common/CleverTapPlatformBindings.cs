@@ -349,6 +349,9 @@ namespace CleverTapSDK.Common {
         internal virtual void SetApplicationIconBadgeNumber(int num) {
         }
 
+        internal virtual void SetForegroundPushMode(CleverTapForegroundPushMode mode) {
+        }
+
         private readonly IDictionary<int, Action<int>> activeNotificationCountCallbacks = new Dictionary<int, Action<int>>();
         private readonly CleverTapCounter activeNotificationCountIdCounter = new CleverTapCounter();
 

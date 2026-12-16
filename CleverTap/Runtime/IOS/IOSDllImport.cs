@@ -113,6 +113,9 @@ namespace CleverTapSDK.IOS {
         internal static extern void CleverTap_setApplicationIconBadgeNumber(int num);
 
         [DllImport("__Internal")]
+        internal static extern void CleverTap_setForegroundPushMode(int mode);
+
+        [DllImport("__Internal")]
         internal static extern void CleverTap_setDebugLevel(int level);
 
         [DllImport("__Internal")]

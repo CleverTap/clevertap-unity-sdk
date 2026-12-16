@@ -112,7 +112,22 @@
 }
 
 - (void)userNotificationCenter:(UNUserNotificationCenter *)center willPresentNotification:(UNNotification *)notification withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler {
-    if (self.presentNotificationInForeground) {
+    // SetForegroundPushMode from C# wins; otherwise the CleverTapPresentNotificationForeground setting decides
+    NSInteger mode = [CleverTapUnityManager sharedInstance].foregroundPushMode;
+    if (mode == CleverTapUnityForegroundPushModeNotSet) {
+        mode = self.presentNotificationInForeground ? CleverTapUnityForegroundPushModeShowBanner : CleverTapUnityForegroundPushModeOpenImmediately;
+    }
+
+    if (mode == CleverTapUnityForegroundPushModeNotificationCenterOnly) {
+        // No banner or sound and nothing opens; the push waits in Notification Center. Unity still hears about it.
+        [[CleverTapUnityManager sharedInstance]
+         sendRemoteNotificationCallbackToUnity:notification.request.content.userInfo isOpen:NO];
+        if (@available(iOS 14.0, *)) {
+            completionHandler(UNNotificationPresentationOptionList | UNNotificationPresentationOptionBadge);
+        } else {
+            completionHandler(UNNotificationPresentationOptionNone);
+        }
+    } else if (mode == CleverTapUnityForegroundPushModeShowBanner) {
         [[CleverTapUnityManager sharedInstance]
          sendRemoteNotificationCallbackToUnity:notification.request.content.userInfo isOpen:NO];
         if (@available(iOS 14.0, *)) {

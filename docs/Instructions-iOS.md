@@ -39,6 +39,7 @@ _Present notification on foreground_
 
 Whether to present remote notifications while app is on foreground. Default value is `false`. The `UNNotificationPresentationOptionNone` is used. The notification will be handled without presenting it, if it has a deeplink, it will be opened.
 If changed to `true`, notification will be presented as banner/alert using `UNNotificationPresentationOptionBanner/Alert | UNNotificationPresentationOptionBadge | UNNotificationPresentationOptionSound` options.
+To change this while the game runs, call `CleverTap.SetForegroundPushMode(...)` (see `docs/Usage.md`).
 
 _Rich push and push templates_
 

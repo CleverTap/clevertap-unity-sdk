@@ -202,6 +202,10 @@ void CleverTap_setApplicationIconBadgeNumber(int num) {
     [CleverTapUnityManager setApplicationIconBadgeNumber:num];
 }
 
+void CleverTap_setForegroundPushMode(int mode) {
+    [CleverTapUnityManager sharedInstance].foregroundPushMode = mode;
+}
+
 
 #pragma mark - Offline API
 

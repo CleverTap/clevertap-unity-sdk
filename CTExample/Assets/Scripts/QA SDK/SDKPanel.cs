@@ -26,6 +26,8 @@ namespace CTExample
         public Button testSetLocaleButton;
         public Button testCustomIdLoginButton;
         public Button testNotificationCountButton;
+        public Button testForegroundPushModeButton;
+        private CleverTapForegroundPushMode foregroundPushMode = CleverTapForegroundPushMode.OpenImmediately;
 
         void Start()
         {
@@ -50,6 +52,10 @@ namespace CTExample
             if (testNotificationCountButton != null)
             {
                 testNotificationCountButton.onClick.AddListener(CallGetActiveNotificationCount);
+            }
+            if (testForegroundPushModeButton != null)
+            {
+                testForegroundPushModeButton.onClick.AddListener(CallCycleForegroundPushMode);
             }
 
             Restore();
@@ -216,6 +222,15 @@ namespace CTExample
                 Logger.Log($"[NotificationCount] {count} notification(s) in the tray");
                 Toast.Show($"{count} notification(s) in the tray");
             });
+        }
+
+        // iOS only: each tap moves to the next mode; send a push with the app open to see the effect
+        public void CallCycleForegroundPushMode()
+        {
+            foregroundPushMode = (CleverTapForegroundPushMode)(((int)foregroundPushMode + 1) % 3);
+            CleverTap.SetForegroundPushMode(foregroundPushMode);
+            Logger.Log($"[ForegroundPush] Mode set to {foregroundPushMode}");
+            Toast.Show($"Foreground push: {foregroundPushMode}");
         }
     }
 }

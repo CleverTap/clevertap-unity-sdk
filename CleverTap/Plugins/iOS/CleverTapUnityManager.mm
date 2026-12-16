@@ -38,6 +38,7 @@
 
 - (instancetype)init {
     if (self = [super init]) {
+        _foregroundPushMode = CleverTapUnityForegroundPushModeNotSet;
         [self setCleverTapInstance:[CleverTap sharedInstance]];
     }
     return self;

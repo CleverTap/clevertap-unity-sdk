@@ -477,6 +477,10 @@ namespace CleverTapSDK.IOS
             IOSDllImport.CleverTap_setApplicationIconBadgeNumber(num);
         }
 
+        internal override void SetForegroundPushMode(CleverTapForegroundPushMode mode) {
+            IOSDllImport.CleverTap_setForegroundPushMode((int)mode);
+        }
+
         internal override void GetActiveNotificationCount(int callbackId) {
             IOSDllImport.CleverTap_getActiveNotificationCount(callbackId);
         }
