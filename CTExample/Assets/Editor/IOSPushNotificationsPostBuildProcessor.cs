@@ -48,6 +48,14 @@ namespace CTExample
         {
             if (target == BuildTarget.iOS)
             {
+                // The SDK adds its own push extensions when they are on in CleverTap Settings; don't add a second set
+                CleverTapSettings sdkSettings = AssetDatabase.LoadAssetAtPath<CleverTapSettings>(CleverTapSettings.settingsPath);
+                if (sdkSettings != null && (sdkSettings.CleverTapIOSEnableRichPush || sdkSettings.CleverTapIOSEnablePushTemplates))
+                {
+                    Debug.Log("[CTExample] Push extensions are on in CleverTap Settings; skipping the sample's own extensions.");
+                    return;
+                }
+
                 try
                 {
                     Debug.Log("[CTExample] IOSPushNotificationsPostBuildProcessor");

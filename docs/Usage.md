@@ -496,6 +496,25 @@ CleverTap.GetActiveNotificationCount(count => {
 
 The result arrives in the callback. On Android, group summary notifications are not counted. On standalone and Editor builds the count is always 0. Call it again whenever you need a fresh value, for example when the app comes back to the foreground.
 
+#### iOS: rich push (images, GIFs, video) and push templates
+
+iOS needs app extensions to show images and video in a push, or CleverTap push templates such as carousels. The SDK can add them to the Xcode project for you. In **Assets > CleverTap Settings**, turn on:
+
+| Setting | What it adds |
+|---------|--------------|
+| **Enable Rich Push** | A Notification Service Extension that downloads the push image, GIF or video. |
+| **Enable Push Templates** | A Notification Content Extension that shows CleverTap push templates. |
+| **Record Push Impressions** | Records a Notification Viewed event when the push arrives. Needs **Enable Rich Push**. |
+| **Add App Group** | Adds the App Group `group.<your bundle ID>` to the app and the extensions. |
+
+Then build for iOS. The extensions are named `CleverTapNotificationService` and `CleverTapNotificationContent`, with bundle IDs `<your bundle ID>.CleverTapNotificationService` and `<your bundle ID>.CleverTapNotificationContent`.
+
+Before you ship:
+- Each extension needs its own App ID and provisioning profile. With automatic signing and your Team ID set in Player Settings, Xcode creates them.
+- If you turn on **Add App Group**, register the App Group in your Apple Developer account and include it in all three profiles.
+- The extensions need iOS 15 or higher and the CocoaPods integration of the External Dependency Manager.
+- If your project already adds its own push extensions, leave these settings off, or you will have two of each.
+
 #### Delete Notification Channel
 
 ```csharp

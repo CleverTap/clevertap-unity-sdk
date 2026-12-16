@@ -23,13 +23,16 @@ namespace CTExample
 
         private Dictionary<string, MessageItem> _messageItemRegistry = new Dictionary<string, MessageItem>();
         private CleverTapInboxStyleConfig _style;
+        // Selected tab, so an inbox update reloads the same list
+        private bool _showUnreadOnly;
 
         private void OnEnable()
         {
             _messageButton.onClick.AddListener(OnMessageButtonClicked);
             _unreadButton.onClick.AddListener(OnUnreadButtonClicked);
             ApplyStyle(AppInbox.InboxStyle);
-            SpawnMessageItems(CleverTap.GetAllInboxMessagesParsed());
+            _showUnreadOnly = false;
+            ShowSelectedTab();
             CleverTap.OnCleverTapInboxMessagesDidUpdateCallback += CleverTap_OnCleverTapInboxMessagesDidUpdateCallback;
             UpdateHeader();
         }
@@ -45,19 +48,33 @@ namespace CTExample
         private void CleverTap_OnCleverTapInboxMessagesDidUpdateCallback()
         {
             UpdateHeader();
-            SpawnMessageItems(CleverTap.GetAllInboxMessagesParsed());
+            ShowSelectedTab();
         }
 
         private void OnMessageButtonClicked()
         {
-            HighlightTab(_messageButton, _unreadButton);
-            SpawnMessageItems(CleverTap.GetAllInboxMessagesParsed());
+            _showUnreadOnly = false;
+            ShowSelectedTab();
         }
 
         private void OnUnreadButtonClicked()
         {
-            HighlightTab(_unreadButton, _messageButton);
-            SpawnMessageItems(CleverTap.GetUnreadInboxMessagesParsed());
+            _showUnreadOnly = true;
+            ShowSelectedTab();
+        }
+
+        private void ShowSelectedTab()
+        {
+            if (_showUnreadOnly)
+            {
+                HighlightTab(_unreadButton, _messageButton);
+                SpawnMessageItems(CleverTap.GetUnreadInboxMessagesParsed());
+            }
+            else
+            {
+                HighlightTab(_messageButton, _unreadButton);
+                SpawnMessageItems(CleverTap.GetAllInboxMessagesParsed());
+            }
         }
 
         private void SpawnMessageItems(List<CleverTapInboxMessage> messages)
