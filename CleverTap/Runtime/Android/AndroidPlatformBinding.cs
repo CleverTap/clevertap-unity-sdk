@@ -486,8 +486,13 @@ namespace CleverTapSDK.Android {
             CleverTapAndroidJNI.CleverTapJNIInstance.Call("setOptOut", value1, value2);
         }
 
+        internal override void ShowAppInbox(Dictionary<string, object> styleConfig) {
+            // Was not overridden before, so the dictionary overload did nothing on Android
+            ShowAppInbox(styleConfig != null && styleConfig.Count > 0 ? Json.Serialize(styleConfig) : "");
+        }
+
         internal override void ShowAppInbox(string styleConfig) {
-            CleverTapAndroidJNI.CleverTapJNIInstance.Call("showAppInbox", styleConfig);
+            CleverTapAndroidJNI.CleverTapJNIInstance.Call("showAppInbox", styleConfig ?? "");
         }
 
         /**

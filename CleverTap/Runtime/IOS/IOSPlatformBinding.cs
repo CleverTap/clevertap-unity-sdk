@@ -522,14 +522,13 @@ namespace CleverTapSDK.IOS
         }
 
         internal override void ShowAppInbox(Dictionary<string, object> styleConfig) {
-            var styleConfigString = Json.Serialize(styleConfig);
-            IOSDllImport.CleverTap_showAppInbox(styleConfigString);
+            IOSDllImport.CleverTap_showAppInbox(Json.Serialize(styleConfig ?? new Dictionary<string, object>()));
         }
 
         internal override void ShowAppInbox(string styleConfig) {
-            // TODO : Validate if we can use it like this (following Android implemenation)
-            var styleConfigString = Json.Serialize(new Dictionary<string, object> { { "showAppInbox", styleConfig } });
-            IOSDllImport.CleverTap_showAppInbox(styleConfigString);
+            // The string is the style dictionary as JSON (same as Android). It used to be wrapped in
+            // {"showAppInbox": ...}, so iOS never found the style keys and always showed the default look.
+            IOSDllImport.CleverTap_showAppInbox(string.IsNullOrEmpty(styleConfig) ? "{}" : styleConfig);
         }
 
         internal override void SuspendInAppNotifications() {

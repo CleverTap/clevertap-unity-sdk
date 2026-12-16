@@ -317,31 +317,50 @@ Debug.Log("InboxInit started");
 
 #### Show the App Inbox
 
-#### Use the below snippet to show default CleverTap's Inbox 
+Open the inbox with CleverTap's default look:
 
 ```csharp
-CleverTap.ShowAppInbox("");
+CleverTap.ShowAppInbox(new CleverTapInboxStyleConfig());
 ```
 
-#### Use the below snippet to show custom CleverTap's Inbox
+Or set your own look with `CleverTapInboxStyleConfig`. Set only what you want to change; everything else keeps the default.
 
 ```csharp
-Dictionary<string, object> styleConfig = new Dictionary<string, object>
+var style = new CleverTapInboxStyleConfig
 {
-    { "navBarTitle", "My App Inbox" },
-    { "navBarTitleColor", "#FF0000" },
-    { "navBarColor", "#FFFFFF" },
-    { "inboxBackgroundColor", "#AED6F1" },
-    { "backButtonColor", "#00FF00" },
-    { "unselectedTabColor", "#0000FF" },
-    { "selectedTabColor", "#FF0000" },
-    { "noMessageText", "No message(s)" },
-    { "noMessageTextColor", "#FF0000" }
+    NavBarTitle = "My App Inbox",
+    NavBarTitleColor = Color.white,
+    NavBarColor = new Color32(0x1E, 0x88, 0xE5, 0xFF),
+    BackgroundColor = Color.white,
+
+    // Optional tabs, one per message tag (up to 2), after a first tab with all messages
+    Tabs = new List<string> { "Offers", "Rewards" },
+    FirstTabTitle = "All",
+    SelectedTabTextColor = Color.black,
+    UnselectedTabTextColor = Color.gray,
+    SelectedTabIndicatorColor = new Color32(0x1E, 0x88, 0xE5, 0xFF),
+
+    NoMessageText = "No messages yet",
+    NoMessageTextColor = Color.gray
 };
-// Convert the Dictionary parameters to a string and pass it to `ShowAppInbox()`
-string jsonStr = Json.Serialize(styleConfig);
-CleverTap.ShowAppInbox(jsonStr);
+CleverTap.ShowAppInbox(style);
 ```
+
+| Property | What it styles | Platforms |
+|---|---|---|
+| `NavBarTitle`, `NavBarTitleColor` | Title in the navigation bar | Android, iOS |
+| `NavBarColor` | Navigation bar background | Android, iOS |
+| `BackgroundColor` | Inbox screen background | Android, iOS |
+| `BackButtonColor` | Back button | Android |
+| `Tabs`, `FirstTabTitle` | Tabs per message tag, and the title of the "all messages" tab | Android, iOS |
+| `SelectedTabTextColor`, `UnselectedTabTextColor` | Tab text | Android, iOS |
+| `SelectedTabIndicatorColor` | Selected tab highlight: underline on Android, background on iOS | Android, iOS |
+| `TabBackgroundColor` | Tab bar background | Android |
+| `NoMessageText`, `NoMessageTextColor` | Text shown when the inbox is empty | Android, iOS |
+
+Colours are Unity `Color` values; transparency is ignored. The inbox opens only on Android and iOS devices; on standalone and Editor builds nothing happens.
+
+> You can still pass the style as a `Dictionary<string, object>` or a JSON string with the same keys as before (`navBarTitle`, `selectedTabColor`, …). `CleverTapInboxStyleConfig.ToDictionary()` shows the key for each property.
 
 #### Android: required dependencies for App Inbox
 

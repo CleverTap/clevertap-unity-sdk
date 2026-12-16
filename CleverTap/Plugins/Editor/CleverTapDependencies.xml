@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <dependencies>
     <androidPackages>
-        <androidPackage spec="com.clevertap.android:clevertap-android-sdk:9.0.0" />
+        <androidPackage spec="com.clevertap.android:clevertap-android-sdk:9.0.1" />
     </androidPackages>
     <iosPods>
         <!-- CocoaPods trunk is read-only from December 2, 2026. New CleverTap pods are

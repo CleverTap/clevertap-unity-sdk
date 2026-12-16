@@ -614,6 +614,14 @@ namespace CleverTapSDK {
         public static void SetProductConfigMinimumFetchInterval(double minimumFetchInterval) =>
             cleverTapBinding.SetProductConfigMinimumFetchInterval(minimumFetchInterval);
 
+        /// <summary>
+        /// Opens the native App Inbox with your own look. See <see cref="CleverTapInboxStyleConfig"/>.
+        /// Pass null for CleverTap's default look. Call <see cref="InitializeInbox"/> first.
+        /// Does nothing on standalone and Editor builds.
+        /// </summary>
+        public static void ShowAppInbox(CleverTapInboxStyleConfig styleConfig) =>
+            cleverTapBinding.ShowAppInbox(styleConfig?.ToDictionary());
+
         public static void ShowAppInbox(Dictionary<string, object> styleConfig) =>
             cleverTapBinding.ShowAppInbox(styleConfig);
 
