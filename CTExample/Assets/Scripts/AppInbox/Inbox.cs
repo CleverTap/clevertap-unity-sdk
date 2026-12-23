@@ -22,12 +22,17 @@ namespace CTExample
         [SerializeField] private Button _unreadButton = null;
 
         private Dictionary<string, MessageItem> _messageItemRegistry = new Dictionary<string, MessageItem>();
+        private CleverTapInboxStyleConfig _style;
+        // Selected tab, so an inbox update reloads the same list
+        private bool _showUnreadOnly;
 
         private void OnEnable()
         {
             _messageButton.onClick.AddListener(OnMessageButtonClicked);
             _unreadButton.onClick.AddListener(OnUnreadButtonClicked);
-            SpawnMessageItems(CleverTap.GetAllInboxMessagesParsed());
+            ApplyStyle(AppInbox.InboxStyle);
+            _showUnreadOnly = false;
+            ShowSelectedTab();
             CleverTap.OnCleverTapInboxMessagesDidUpdateCallback += CleverTap_OnCleverTapInboxMessagesDidUpdateCallback;
             UpdateHeader();
         }
@@ -43,17 +48,33 @@ namespace CTExample
         private void CleverTap_OnCleverTapInboxMessagesDidUpdateCallback()
         {
             UpdateHeader();
-            SpawnMessageItems(CleverTap.GetAllInboxMessagesParsed());
+            ShowSelectedTab();
         }
 
         private void OnMessageButtonClicked()
         {
-            SpawnMessageItems(CleverTap.GetAllInboxMessagesParsed());
+            _showUnreadOnly = false;
+            ShowSelectedTab();
         }
 
         private void OnUnreadButtonClicked()
         {
-            SpawnMessageItems(CleverTap.GetUnreadInboxMessagesParsed());
+            _showUnreadOnly = true;
+            ShowSelectedTab();
+        }
+
+        private void ShowSelectedTab()
+        {
+            if (_showUnreadOnly)
+            {
+                HighlightTab(_unreadButton, _messageButton);
+                SpawnMessageItems(CleverTap.GetUnreadInboxMessagesParsed());
+            }
+            else
+            {
+                HighlightTab(_messageButton, _unreadButton);
+                SpawnMessageItems(CleverTap.GetAllInboxMessagesParsed());
+            }
         }
 
         private void SpawnMessageItems(List<CleverTapInboxMessage> messages)
@@ -62,7 +83,7 @@ namespace CTExample
 
             if (messages == null || messages.Count == 0)
             {
-                UpdateStatusMessage("No Messages");
+                UpdateStatusMessage(EmptyText);
                 return;
             }
             else
@@ -111,7 +132,7 @@ namespace CTExample
 
             if (_messageItemRegistry.Count == 0)
             {
-                UpdateStatusMessage("No Messages");
+                UpdateStatusMessage(EmptyText);
             }
         }
 
@@ -125,6 +146,40 @@ namespace CTExample
 
             if (_inboxUnreadMessagesCountText != null)
                 _inboxUnreadMessagesCountText.text = $"Unread Messages: {unreadMessages}";
+        }
+
+        private string EmptyText => string.IsNullOrEmpty(_style?.NoMessageText) ? "No Messages" : _style.NoMessageText;
+
+        // Colours this Unity-UI inbox from the same CleverTapInboxStyleConfig the native inbox gets, so the
+        // look can be checked in the Editor. Footer buttons act as the tabs. Unset values keep the prefab's colours.
+        private void ApplyStyle(CleverTapInboxStyleConfig style)
+        {
+            _style = style;
+            if (style == null) return;
+
+            SetColor(transform.Find("Main"), style.NavBarColor);  // shows through behind the header
+            SetColor(transform.Find("Main/Messages/All Messages Scroll/Background"), style.BackgroundColor);
+            SetColor(transform.Find("Main/Footer"), style.TabBackgroundColor);
+            SetColor(_inboxMessagesCountText, style.NavBarTitleColor);
+            SetColor(_inboxUnreadMessagesCountText, style.NavBarTitleColor);
+            SetColor(_inboxStatus, style.NoMessageTextColor);
+            HighlightTab(_messageButton, _unreadButton);
+        }
+
+        private void HighlightTab(Button selected, Button other)
+        {
+            if (_style == null) return;
+            SetColor(selected, _style.SelectedTabIndicatorColor);
+            SetColor(selected.GetComponentInChildren<TMP_Text>(), _style.SelectedTabTextColor);
+            SetColor(other, _style.TabBackgroundColor);
+            SetColor(other.GetComponentInChildren<TMP_Text>(), _style.UnselectedTabTextColor);
+        }
+
+        private static void SetColor(Component target, Color? color)
+        {
+            if (target == null || !color.HasValue) return;
+            var graphic = target as Graphic ?? target.GetComponent<Graphic>();
+            if (graphic != null) graphic.color = color.Value;
         }
 
         public static class MessageType

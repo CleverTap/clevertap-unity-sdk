@@ -39,6 +39,11 @@ _Present notification on foreground_
 
 Whether to present remote notifications while app is on foreground. Default value is `false`. The `UNNotificationPresentationOptionNone` is used. The notification will be handled without presenting it, if it has a deeplink, it will be opened.
 If changed to `true`, notification will be presented as banner/alert using `UNNotificationPresentationOptionBanner/Alert | UNNotificationPresentationOptionBadge | UNNotificationPresentationOptionSound` options.
+To change this while the game runs, call `CleverTap.SetForegroundPushMode(...)` (see `docs/Usage.md`).
+
+_Rich push and push templates_
+
+Turn on `CleverTapIOSEnableRichPush` (images, GIFs, video) and `CleverTapIOSEnablePushTemplates` (carousels and other templates) to have the SDK add the Notification Service and Notification Content extensions to the Xcode project. `CleverTapIOSRecordPushImpressions` records a Notification Viewed event from the service extension, and `CleverTapIOSAddAppGroup` adds the App Group `group.<bundle ID>`. See "iOS: rich push" in `docs/Usage.md`.
 
 2. Set up [EDM4U](<>) plugin to install CocoaPods automatically. Go to **Assets** > **External Dependency Manager** > **iOS Resolver** > **Settings**. You can also install manually using `pod install`.
 

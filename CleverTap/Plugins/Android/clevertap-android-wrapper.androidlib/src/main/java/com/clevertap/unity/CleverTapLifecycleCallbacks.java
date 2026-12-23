@@ -10,12 +10,14 @@ import android.view.WindowManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.clevertap.android.sdk.InAppNotificationActivity;
-
 public class CleverTapLifecycleCallbacks implements Application.ActivityLifecycleCallbacks {
 
     private static final CleverTapLifecycleCallbacks lifecycleCallbacks = new CleverTapLifecycleCallbacks();
     private static boolean fullScreenInApps;
+
+    // CleverTap's In-App screen. Matched by name: from Android SDK 9.0.0 the class is internal
+    // (Kotlin `internal`, @RestrictTo), so the wrapper should not compile against it.
+    private static final String IN_APP_ACTIVITY_CLASS = "com.clevertap.android.sdk.InAppNotificationActivity";
 
     private CleverTapLifecycleCallbacks() {
     }
@@ -29,7 +31,7 @@ public class CleverTapLifecycleCallbacks implements Application.ActivityLifecycl
 
     @Override
     public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
-        if (activity instanceof InAppNotificationActivity) {
+        if (IN_APP_ACTIVITY_CLASS.equals(activity.getClass().getName())) {
             Window window = activity.getWindow();
             if (window == null) {
                 return;

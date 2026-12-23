@@ -9,9 +9,20 @@ NS_ASSUME_NONNULL_BEGIN
 
 typedef void (*UserEventLogCallback) (const char *, const char *);
 
+/// What happens when a push arrives while the app is open. Same values as the C# CleverTapForegroundPushMode.
+typedef NS_ENUM(NSInteger, CleverTapUnityForegroundPushMode) {
+    CleverTapUnityForegroundPushModeNotSet = -1,
+    CleverTapUnityForegroundPushModeOpenImmediately = 0,
+    CleverTapUnityForegroundPushModeShowBanner = 1,
+    CleverTapUnityForegroundPushModeNotificationCenterOnly = 2
+};
+
 @interface CleverTapUnityManager : NSObject
 
 + (CleverTapUnityManager *)sharedInstance;
+
+/// Set from C# with SetForegroundPushMode. NotSet (default) means the CleverTapPresentNotificationForeground setting decides.
+@property (nonatomic) NSInteger foregroundPushMode;
 
 - (void)onPlatformInit;
 - (void)onCallbackAdded:(NSString *)callbackName;
@@ -45,6 +56,7 @@ typedef void (*UserEventLogCallback) (const char *, const char *);
 #pragma mark - User Profile
 
 - (void)onUserLogin:(NSDictionary *)properties;
+- (void)onUserLogin:(NSDictionary *)properties withCleverTapID:(NSString *)cleverTapID;
 - (void)profilePush:(NSDictionary *)properties;
 - (void)profileRemoveValueForKey:(NSString *)key;
 - (void)profileSetMultiValues:(NSArray<NSString *> *)values forKey:(NSString*)key;
@@ -168,6 +180,10 @@ typedef void (*UserEventLogCallback) (const char *, const char *);
 - (void)defineFileVar:(NSString *)name;
 - (NSString *)getVariableValue:(NSString *)name;
 - (NSString *)getFileVariableValue:(NSString *)name;
+
+#pragma mark - Notification Count
+
+- (void)getActiveNotificationCount:(int)callbackId;
 
 #pragma mark - Client-side In-Apps
 

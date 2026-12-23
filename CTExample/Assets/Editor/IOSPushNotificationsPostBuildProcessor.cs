@@ -25,10 +25,10 @@ namespace CTExample
         private static readonly string CTExampleNotificationContent = "CTExampleNotificationContent";
 
         private static readonly string CTNotificationServicePod = "CTNotificationService";
-        private static readonly string CTNotificationServiceVersion = "0.1.7";
+        private static readonly string CTNotificationServiceVersion = "1.0.0";
 
         private static readonly string CTNotificationContentPod = "CTNotificationContent";
-        private static readonly string CTNotificationContentVersion = "0.2.7";
+        private static readonly string CTNotificationContentVersion = "2.0.0";
 
         private static readonly string CleverTapIOSSDKPod = "CleverTap-iOS-SDK";
 
@@ -48,6 +48,26 @@ namespace CTExample
         {
             if (target == BuildTarget.iOS)
             {
+                // The SDK adds its own push extensions when they are on in CleverTap Settings; don't add a second set
+                CleverTapSettings sdkSettings = AssetDatabase.LoadAssetAtPath<CleverTapSettings>(CleverTapSettings.settingsPath);
+                if (sdkSettings != null && (sdkSettings.CleverTapIOSEnableRichPush || sdkSettings.CleverTapIOSEnablePushTemplates))
+                {
+                    // An Append build keeps the sample's extensions from an earlier build, next to the SDK's
+                    PBXProject existing = new PBXProject();
+                    existing.ReadFromFile(PBXProject.GetPBXProjectPath(path));
+                    if (!string.IsNullOrEmpty(existing.TargetGuidByName(CTExampleNotificationService))
+                        || !string.IsNullOrEmpty(existing.TargetGuidByName(CTExampleNotificationContent)))
+                    {
+                        throw new BuildFailedException("[CTExample] The Xcode project still has the sample's push extensions from an earlier build. Build again and choose Replace, or build into a new folder.");
+                    }
+                    Debug.Log("[CTExample] Push extensions are on in CleverTap Settings; skipping the sample's own extensions.");
+                    if (!sdkSettings.CleverTapIOSEnableRichPush || !sdkSettings.CleverTapIOSEnablePushTemplates || !sdkSettings.CleverTapIOSRecordPushImpressions)
+                    {
+                        Debug.LogWarning("[CTExample] The sample's own extensions cover rich push, push templates and push impressions. Turn on all three in CleverTap Settings to keep testing all of them.");
+                    }
+                    return;
+                }
+
                 try
                 {
                     Debug.Log("[CTExample] IOSPushNotificationsPostBuildProcessor");

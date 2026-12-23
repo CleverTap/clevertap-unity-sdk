@@ -14,6 +14,25 @@ namespace CTExample
         private bool hasInboxInitialized = false;
         private bool shouldShowInbox = false;
 
+        // One look for both inboxes: the native one ("Show Inbox", device only) and the Unity panel
+        // ("Show Unity App Inbox", which Inbox.cs colours from this, so it can be checked in the Editor).
+        public static readonly CleverTapInboxStyleConfig InboxStyle = new CleverTapInboxStyleConfig
+        {
+            NavBarTitle = "My App Inbox",
+            NavBarTitleColor = new Color32(0xE5, 0x39, 0x35, 0xFF),        // red
+            NavBarColor = new Color32(0x12, 0x12, 0x12, 0xFF),             // black
+            BackgroundColor = new Color32(0x3A, 0x3A, 0x3A, 0xFF),         // dark grey
+            BackButtonColor = new Color32(0xE5, 0x39, 0x35, 0xFF),         // red
+            Tabs = new List<string> { "Offers", "Promotions" },
+            FirstTabTitle = "All",
+            TabBackgroundColor = new Color32(0x12, 0x12, 0x12, 0xFF),      // black
+            SelectedTabTextColor = Color.white,
+            UnselectedTabTextColor = new Color32(0x9E, 0x9E, 0x9E, 0xFF),  // grey
+            SelectedTabIndicatorColor = new Color32(0x1E, 0x88, 0xE5, 0xFF), // blue
+            NoMessageText = "No messages yet",
+            NoMessageTextColor = new Color32(0xBD, 0xBD, 0xBD, 0xFF)       // light grey
+        };
+
         private void Awake()
         {
             CleverTap.OnCleverTapInboxDidInitializeCallback += CleverTap_OnCleverTapInboxDidInitializeCallback;
@@ -60,23 +79,9 @@ namespace CTExample
                 return;
             }
 
-            Dictionary<string, object> styleConfig = new Dictionary<string, object>
-            {
-                { "navBarTitle", "My App Inbox" },
-                { "navBarTitleColor", "#FF0000" },
-                { "navBarColor", "#FFFFFF" },
-                { "inboxBackgroundColor", "#AED6F1" },
-                { "backButtonColor", "#00FF00" },
-                { "unselectedTabColor", "#0000FF" },
-                { "selectedTabColor", "#FF0000" },
-                { "noMessageText", "No message(s)" },
-                { "noMessageTextColor", "#FF0000" }
-            };
-
-            // Convert the Dictionary parameters to a string and pass it to `ShowAppInbox()`
-            string jsonStr = Json.Serialize(styleConfig);
-            CleverTap.ShowAppInbox(jsonStr);
-            Logger.Log($"Showing app inbox with config: {jsonStr}");
+            var styleConfig = InboxStyle;
+            CleverTap.ShowAppInbox(styleConfig);
+            Logger.Log($"Showing app inbox with config: {Json.Serialize(styleConfig.ToDictionary())}");
         }
 
         private void ShowUnityAppInbox()

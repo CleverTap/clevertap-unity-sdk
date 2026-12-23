@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections;
+using System.Collections.Generic;
 using CleverTapSDK;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,6 +24,10 @@ namespace CTExample
         public Button testGameEventsButton;
         public Button testSubscriptionEventsButton;
         public Button testSetLocaleButton;
+        public Button testCustomIdLoginButton;
+        public Button testNotificationCountButton;
+        public Button testForegroundPushModeButton;
+        private CleverTapForegroundPushMode foregroundPushMode = CleverTapForegroundPushMode.OpenImmediately;
 
         void Start()
         {
@@ -40,6 +45,18 @@ namespace CTExample
             testGameEventsButton.onClick.AddListener(DidTapTestGameEvents);
             testSubscriptionEventsButton.onClick.AddListener(CallSubscriptionEvents);
             testSetLocaleButton.onClick.AddListener(CallSetLocale);
+            if (testCustomIdLoginButton != null)
+            {
+                testCustomIdLoginButton.onClick.AddListener(CallLoginWithCustomCleverTapId);
+            }
+            if (testNotificationCountButton != null)
+            {
+                testNotificationCountButton.onClick.AddListener(CallGetActiveNotificationCount);
+            }
+            if (testForegroundPushModeButton != null)
+            {
+                testForegroundPushModeButton.onClick.AddListener(CallCycleForegroundPushMode);
+            }
 
             Restore();
             RefreshContentHelper.RefreshContentFitters((RectTransform)transform);
@@ -162,6 +179,58 @@ namespace CTExample
 
             Logger.Log($"[Locale] SetLocale({locale}) called, 'Locale Test' event recorded");
             Toast.Show($"Locale set to {locale}");
+        }
+
+        // Bumped on every custom-ID login so a check from an earlier tap doesn't report a false mismatch
+        private int customIdLoginGeneration;
+
+        // Needs "Use Custom Clever Tap Id" on in CleverTap Settings, otherwise the native SDKs ignore the ID
+        public void CallLoginWithCustomCleverTapId()
+        {
+            string cleverTapId = "player_" + System.Guid.NewGuid().ToString("N").Substring(0, 8);
+            var profile = new Dictionary<string, object> { { "Identity", cleverTapId } };
+
+            CleverTap.OnUserLogin(profile, cleverTapId);
+
+            Logger.Log($"[CustomId] OnUserLogin with CleverTap ID {cleverTapId} called");
+            Toast.Show($"Logging in as {cleverTapId}");
+            StartCoroutine(LogCleverTapIdAfterLogin(cleverTapId, ++customIdLoginGeneration));
+        }
+
+        private IEnumerator LogCleverTapIdAfterLogin(string expectedId, int generation)
+        {
+            // The profile switch is async, so wait before reading the ID back.
+            // GetCleverTapID() returns empty on Android (the ID arrives in OnCleverTapInitCleverTapIdCallback),
+            // so read it with ProfileGetCleverTapID(). The native SDKs store a custom ID with a prefix:
+            // "__h" on Android, "-h" on iOS.
+            yield return new WaitForSeconds(2f);
+            if (generation != customIdLoginGeneration)
+            {
+                yield break; // a newer login started; only its check is meaningful
+            }
+            string currentId = CleverTap.ProfileGetCleverTapID() ?? "";
+            bool matches = currentId == expectedId || currentId == "__h" + expectedId || currentId == "-h" + expectedId;
+            Logger.Log($"[CustomId] ProfileGetCleverTapID() = {currentId} (expected __h{expectedId} on Android or -h{expectedId} on iOS)");
+            Toast.Show(matches ? $"CleverTap ID is {currentId}" : $"CleverTap ID is {currentId}, not {expectedId}");
+        }
+
+        // Send a few pushes and leave them in the tray, then tap; dismiss some and tap again
+        public void CallGetActiveNotificationCount()
+        {
+            CleverTap.GetActiveNotificationCount(count =>
+            {
+                Logger.Log($"[NotificationCount] {count} notification(s) in the tray");
+                Toast.Show($"{count} notification(s) in the tray");
+            });
+        }
+
+        // iOS only: each tap moves to the next mode; send a push with the app open to see the effect
+        public void CallCycleForegroundPushMode()
+        {
+            foregroundPushMode = (CleverTapForegroundPushMode)(((int)foregroundPushMode + 1) % 3);
+            CleverTap.SetForegroundPushMode(foregroundPushMode);
+            Logger.Log($"[ForegroundPush] Mode set to {foregroundPushMode}");
+            Toast.Show($"Foreground push: {foregroundPushMode}");
         }
     }
 }

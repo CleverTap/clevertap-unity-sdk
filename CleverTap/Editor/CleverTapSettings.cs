@@ -41,6 +41,32 @@ namespace CleverTapSDK.Private
         /// UNNotificationPresentationOptionBadge | UNNotificationPresentationOptionSound.
         /// </summary>
         public bool CleverTapIOSPresentNotificationOnForeground;
+
+        /// <summary>
+        /// Adds a Notification Service Extension to the Xcode project so iOS pushes can show images, GIFs and video.
+        /// Default value is false. Uses the CTNotificationService pod.
+        /// </summary>
+        public bool CleverTapIOSEnableRichPush;
+
+        /// <summary>
+        /// Adds a Notification Content Extension to the Xcode project for CleverTap push templates such as carousels.
+        /// Default value is false. Uses the CTNotificationContent pod.
+        /// </summary>
+        public bool CleverTapIOSEnablePushTemplates;
+
+        /// <summary>
+        /// Records a Notification Viewed event when a push arrives, from the Notification Service Extension.
+        /// Needs CleverTapIOSEnableRichPush. Turn on CleverTapIOSAddAppGroup too, so the event is recorded on the
+        /// player's profile. Default value is false.
+        /// </summary>
+        public bool CleverTapIOSRecordPushImpressions;
+
+        /// <summary>
+        /// Adds the App Group group.{bundle id} to the app and the push extensions so they can share data.
+        /// Used only when a push extension is turned on. Your provisioning profiles must include this App Group.
+        /// Default value is false.
+        /// </summary>
+        public bool CleverTapIOSAddAppGroup;
         #endregion
 
         #region Encryption Settings
@@ -48,6 +74,14 @@ namespace CleverTapSDK.Private
         #endregion
 
         #region Other Settings
+        /// <summary>
+        /// Boolean whether to use your own CleverTap ID, passed in CleverTap.OnUserLogin(properties, cleverTapID).
+        /// Default value is false.
+        /// Writes CLEVERTAP_USE_CUSTOM_ID to the AndroidManifest.xml and CleverTapUseCustomId to the iOS Info.plist.
+        /// When false, the native SDKs ignore the CleverTap ID passed to OnUserLogin.
+        /// </summary>
+        public bool UseCustomCleverTapId;
+
         /// <summary>
         /// Boolean whether the CleverTap settings should be saved to the streaming assets as JSON.
         /// Default value is false.
@@ -65,6 +99,11 @@ namespace CleverTapSDK.Private
                    $"CleverTapIOSUseAutoIntegrate: {CleverTapIOSUseAutoIntegrate}\n" +
                    $"CleverTapIOSUseUNUserNotificationCenter: {CleverTapIOSUseUNUserNotificationCenter}\n" +
                    $"CleverTapIOSPresentNotificationOnForeground: {CleverTapIOSPresentNotificationOnForeground}\n" +
+                   $"CleverTapIOSEnableRichPush: {CleverTapIOSEnableRichPush}\n" +
+                   $"CleverTapIOSEnablePushTemplates: {CleverTapIOSEnablePushTemplates}\n" +
+                   $"CleverTapIOSRecordPushImpressions: {CleverTapIOSRecordPushImpressions}\n" +
+                   $"CleverTapIOSAddAppGroup: {CleverTapIOSAddAppGroup}\n" +
+                   $"UseCustomCleverTapId: {UseCustomCleverTapId}\n" +
                    $"CleverTapSettingsSaveToJSON: {CleverTapSettingsSaveToJSON}";
         }
 

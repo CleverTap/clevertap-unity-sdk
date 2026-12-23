@@ -2,7 +2,7 @@
 
 ### Prerequisites — Java 17
 
-CleverTap Android SDK 8.x uses **AGP (Android Gradle Plugin) 8.x**, which requires **Java 17**. Unity ships with a bundled JDK 11 by default. Building for Android with JDK 11 will fail with errors such as:
+CleverTap Android SDK 8.x and 9.x use **AGP (Android Gradle Plugin) 8.x** (9.0.0 needs AGP 8.1.1 or higher), which requires **Java 17**. Unity ships with a bundled JDK 11 by default. Building for Android with JDK 11 will fail with errors such as:
 
 ```
 Unsupported class file major version 61
@@ -52,6 +52,18 @@ Unsupported class file major version 61
         ```
         Otherwise use `com.clevertap.unity.CleverTapOverrideActivity` as shown in the Manifest below.
         
+### Audio and video messages — Media3 required (CleverTap Android SDK 9.0.0+)
+
+CleverTap Android SDK 9.0.0 removed ExoPlayer support. To show audio and video In-Apps and App Inbox messages, add AndroidX Media3 to your main Gradle template:
+
+```gradle
+implementation "androidx.media3:media3-exoplayer:1.4.0"
+implementation "androidx.media3:media3-exoplayer-hls:1.4.0"
+implementation "androidx.media3:media3-ui:1.4.0"
+```
+
+Remove the old `com.google.android.exoplayer:*` lines you added for CleverTap. If your own game code also uses ExoPlayer, keep the lines it needs (or migrate that code to Media3 too). Without Media3, audio/video In-Apps are not shown and audio/video App Inbox messages are deleted from the device. If you also use CleverTap Push Templates or Geofence, update them to the versions released with 9.0.0 (Push Templates 2.8.0, Geofence 1.5.0).
+
 ### Unity 6 – Application Entry Point Consideration
 
 In **Unity 6**, the Android Player settings provide two application entry point options:
@@ -137,7 +149,7 @@ Project Settings → Player → Android → Other Settings → Application Entry
 
         <service
             android:name="com.clevertap.android.sdk.pushnotification.fcm.FcmMessageListenerService"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>

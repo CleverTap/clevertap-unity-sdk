@@ -886,6 +886,25 @@ namespace CleverTapSDK.Common {
 
         #endregion
 
+        #region Default - Notification Count Callbacks
+
+        public virtual void CleverTapActiveNotificationCountReceived(string message) {
+            CleverTapLogger.Log("unity received active notification count: " + (!String.IsNullOrEmpty(message) ? message : "NULL"));
+            JSONClass json;
+            try {
+                json = (JSONClass)JSON.Parse(message);
+            } catch {
+                CleverTapLogger.LogError("unable to parse json");
+                return;
+            }
+            // Outside the try, so an exception in the game's own callback is not reported as a parse error
+            if (json != null) {
+                BindingFactory.CleverTapBinding.ActiveNotificationCountReceived(json["callbackId"].AsInt, json["count"].AsInt);
+            }
+        }
+
+        #endregion
+
         #region Default - Custom Templates Callbacks
         public virtual void CleverTapCustomTemplatePresent(string templateName)
         {

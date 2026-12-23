@@ -59,6 +59,22 @@ newProps.Add("Identity", "123456");
 CleverTap.OnUserLogin(newProps);
 ```
 
+#### Log in with your own CleverTap ID
+
+By default CleverTap creates its own ID for each user profile. To use your own ID instead (for example your player account ID), turn on **Use Custom Clever Tap Id** in **Assets → CleverTap Settings**, rebuild the app, and pass the ID when the user logs in:
+
+```csharp
+Dictionary<string, object> newProps = new Dictionary<string, object>();
+newProps.Add("Identity", "player_123");
+CleverTap.OnUserLogin(newProps, "player_123");
+```
+
+The setting is applied at build time (`CLEVERTAP_USE_CUSTOM_ID` in the AndroidManifest.xml, `CleverTapUseCustomId` in the iOS Info.plist). Without it, the native SDKs ignore the ID and CleverTap keeps creating its own. There is no way to change the CleverTap ID except at login.
+
+> **Note:** The custom ID is only used when the identity is new on this device. If `Identity` already belongs to a user who logged in before, CleverTap switches back to that user's existing CleverTap ID and ignores the one you pass.
+
+When a new custom ID is assigned, the SDK stores it with a platform prefix: `__h` on Android and `-h` on iOS. So reading it back (for example with `ProfileGetCleverTapID()`) returns `__hplayer_123` on Android and `-hplayer_123` on iOS for `player_123`. On standalone and Editor builds the ID is ignored and a normal login is done.
+
 #### Set Location to User Profile
 
 ```csharp
@@ -301,31 +317,69 @@ Debug.Log("InboxInit started");
 
 #### Show the App Inbox
 
-#### Use the below snippet to show default CleverTap's Inbox 
+Open the inbox with CleverTap's default look:
 
 ```csharp
-CleverTap.ShowAppInbox("");
+CleverTap.ShowAppInbox(new CleverTapInboxStyleConfig());
 ```
 
-#### Use the below snippet to show custom CleverTap's Inbox
+Or set your own look with `CleverTapInboxStyleConfig`. Set only what you want to change; everything else keeps the default.
 
 ```csharp
-Dictionary<string, object> styleConfig = new Dictionary<string, object>
+var style = new CleverTapInboxStyleConfig
 {
-    { "navBarTitle", "My App Inbox" },
-    { "navBarTitleColor", "#FF0000" },
-    { "navBarColor", "#FFFFFF" },
-    { "inboxBackgroundColor", "#AED6F1" },
-    { "backButtonColor", "#00FF00" },
-    { "unselectedTabColor", "#0000FF" },
-    { "selectedTabColor", "#FF0000" },
-    { "noMessageText", "No message(s)" },
-    { "noMessageTextColor", "#FF0000" }
+    NavBarTitle = "My App Inbox",
+    NavBarTitleColor = Color.white,
+    NavBarColor = new Color32(0x1E, 0x88, 0xE5, 0xFF),
+    BackgroundColor = Color.white,
+
+    // Optional tabs, one per message tag (up to 2), after a first tab with all messages
+    Tabs = new List<string> { "Offers", "Rewards" },
+    FirstTabTitle = "All",
+    SelectedTabTextColor = Color.black,
+    UnselectedTabTextColor = Color.gray,
+    SelectedTabIndicatorColor = new Color32(0x1E, 0x88, 0xE5, 0xFF),
+
+    NoMessageText = "No messages yet",
+    NoMessageTextColor = Color.gray
 };
-// Convert the Dictionary parameters to a string and pass it to `ShowAppInbox()`
-string jsonStr = Json.Serialize(styleConfig);
-CleverTap.ShowAppInbox(jsonStr);
+CleverTap.ShowAppInbox(style);
 ```
+
+| Property | What it styles | Platforms |
+|---|---|---|
+| `NavBarTitle`, `NavBarTitleColor` | Title in the navigation bar | Android, iOS |
+| `NavBarColor` | Navigation bar background | Android, iOS |
+| `BackgroundColor` | Inbox screen background | Android, iOS |
+| `BackButtonColor` | Back button | Android |
+| `Tabs`, `FirstTabTitle` | Tabs per message tag, and the title of the "all messages" tab | Android, iOS |
+| `SelectedTabTextColor`, `UnselectedTabTextColor` | Tab text | Android, iOS |
+| `SelectedTabIndicatorColor` | Selected tab highlight: underline on Android, background on iOS | Android, iOS |
+| `TabBackgroundColor` | Tab bar background | Android |
+| `NoMessageText`, `NoMessageTextColor` | Text shown when the inbox is empty | Android, iOS |
+
+Colours are Unity `Color` values; transparency is ignored. The inbox opens only on Android and iOS devices; on standalone and Editor builds nothing happens.
+
+> You can still pass the style as a `Dictionary<string, object>` or a JSON string with the same keys as before (`navBarTitle`, `selectedTabColor`, …). `CleverTapInboxStyleConfig.ToDictionary()` shows the key for each property.
+
+#### Android: required dependencies for App Inbox
+
+On Android, the App Inbox screen needs a few extra libraries. Add them to the `dependencies` block of your `mainTemplate.gradle` (**Project Settings → Player → Android → Publishing Settings → Custom Main Gradle Template**):
+
+```gradle
+implementation 'androidx.appcompat:appcompat:1.7.0'
+implementation 'androidx.recyclerview:recyclerview:1.3.2'
+implementation 'androidx.viewpager:viewpager:1.0.0'
+implementation 'com.google.android.material:material:1.12.0'
+implementation 'com.github.bumptech.glide:glide:4.12.0'
+
+// Only if your inbox or in-app messages contain audio or video
+implementation 'androidx.media3:media3-exoplayer:1.4.0'
+implementation 'androidx.media3:media3-exoplayer-hls:1.4.0'
+implementation 'androidx.media3:media3-ui:1.4.0'
+```
+
+> **Note:** From CleverTap Android SDK 9.0.0, audio and video playback uses AndroidX Media3 instead of ExoPlayer. If Media3 is missing, audio/video in-app messages are not shown and audio/video inbox messages are skipped.
 
 #### Dismiss the App Inbox
 
@@ -426,6 +480,65 @@ CleverTap.SetDebugLevel(CLEVERTAP_DEBUG_LEVEL);
 ```csharp
 CleverTap.CreateNotificationChannel("YourChannelId", "Your Channel Name", "Your Channel Description", 5, true);
 ```
+
+The last argument, `showBadge`, controls the app icon badge on Android: when it is `true`, the launcher shows a badge on the app icon while a notification from that channel is unread. Android has no API for the app to set a badge number. A push can carry its own count instead: the Android SDK reads `wzrk_bc` (badge count) and `wzrk_bi` (badge icon type) from the push payload and applies them to the notification. Whether the launcher shows a number or only a dot depends on the device. `SetApplicationIconBadgeNumber` only works on iOS.
+
+#### Get the number of notifications in the tray
+
+Use this to build your own badge, for example an unread indicator in your game's UI, or an app icon badge on Android with a launcher badge library of your choice. It returns how many of your app's notifications are currently shown in the notification tray (Android) or Notification Center (iOS). Dismissed notifications are not counted. A tapped notification is not counted either, unless it is set to stay in the tray after a tap; CleverTap's standard notifications are removed when tapped.
+
+```csharp
+CleverTap.GetActiveNotificationCount(count => {
+    Debug.Log($"{count} notification(s) in the tray");
+    // e.g. update your badge here
+});
+```
+
+The result arrives in the callback. On Android, group summary notifications are not counted. On standalone and Editor builds the count is always 0. Call it again whenever you need a fresh value, for example when the app comes back to the foreground.
+
+#### iOS: choose what happens when a push arrives during the game
+
+By default, a push that arrives while the game is open is handled by the **Present Notification On Foreground** setting. To change it while the game runs, for example to keep pushes from interrupting a match, call:
+
+```csharp
+// During a match: no banner and no sound; the push waits in Notification Center
+CleverTap.SetForegroundPushMode(CleverTapForegroundPushMode.NotificationCenterOnly);
+
+// Back in the menus: show pushes as a banner
+CleverTap.SetForegroundPushMode(CleverTapForegroundPushMode.ShowBanner);
+```
+
+| Mode | What happens |
+|------|--------------|
+| `ShowBanner` | Banner, sound and badge. A push the player does not tap is not kept in Notification Center. Default when the setting is on. |
+| `OpenImmediately` | No banner. The push is handled as if it was tapped: its deep link opens and a Notification Clicked event is recorded. Default when the setting is off. |
+| `NotificationCenterOnly` | No banner, no sound, nothing opens. The player can open the push later from Notification Center. |
+
+The choice lasts until the app is restarted. iOS only; it does nothing on Android, standalone and Editor builds.
+
+This works only when the SDK handles notifications, which is the default. If you turned off **CleverTapIOSUseUNUserNotificationCenter** and use your own `UNUserNotificationCenterDelegate`, this call has no effect: your delegate decides what happens to the push.
+
+#### iOS: rich push (images, GIFs, video) and push templates
+
+iOS needs app extensions to show images and video in a push, or CleverTap push templates such as carousels. The SDK can add them to the Xcode project for you. In **Assets > CleverTap Settings**, turn on:
+
+| Setting | What it adds |
+|---------|--------------|
+| **Enable Rich Push** | A Notification Service Extension that downloads the push image, GIF or video. |
+| **Enable Push Templates** | A Notification Content Extension that shows CleverTap push templates. |
+| **Record Push Impressions** | Records a Notification Viewed event when a visible push with `mutable-content` set to `1` arrives. Silent pushes are not recorded. Needs **Enable Rich Push**, and **Add App Group** to record the event on the right player. |
+| **Add App Group** | Adds the App Group `group.<your bundle ID>` to the app and the extensions. App Groups the app already has are kept. |
+
+Then build for iOS. The extensions are named `CleverTapNotificationService` and `CleverTapNotificationContent`, with bundle IDs `<your bundle ID>.CleverTapNotificationService` and `<your bundle ID>.CleverTapNotificationContent`.
+
+Before you ship:
+- Each extension needs its own App ID and provisioning profile. With automatic signing and your Team ID set in Player Settings, Xcode creates them.
+- If you turn on **Add App Group**, register the App Group in your Apple Developer account and include it in all three profiles.
+- The extensions need iOS 15 or higher and the CocoaPods integration of the External Dependency Manager.
+- If your project already adds its own push extensions, leave these settings off, or you will have two of each.
+- Turn on **Add App Group** together with **Record Push Impressions**. The game uses the App Group to share the player's CleverTap ID with the extension. Without it, the event can be recorded on a different profile, for example when you use your own CleverTap IDs or when a second player logs in on the same device.
+- If you turn any of these settings off later, build into a new folder or choose **Replace**. An **Append** build keeps the App Group from the previous build, and stops with an error if an extension you turned off is still in the Xcode project.
+- **Record Push Impressions** always uses the account of the default environment in CleverTap Settings. If a development build switches to another environment with `SelectCleverTapEnvironmentCredential`, its push impressions still go to the default one.
 
 #### Delete Notification Channel
 
