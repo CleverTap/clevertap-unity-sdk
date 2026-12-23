@@ -25,10 +25,10 @@ namespace CTExample
         private static readonly string CTExampleNotificationContent = "CTExampleNotificationContent";
 
         private static readonly string CTNotificationServicePod = "CTNotificationService";
-        private static readonly string CTNotificationServiceVersion = "0.1.7";
+        private static readonly string CTNotificationServiceVersion = "1.0.0";
 
         private static readonly string CTNotificationContentPod = "CTNotificationContent";
-        private static readonly string CTNotificationContentVersion = "0.2.7";
+        private static readonly string CTNotificationContentVersion = "2.0.0";
 
         private static readonly string CleverTapIOSSDKPod = "CleverTap-iOS-SDK";
 
@@ -48,6 +48,14 @@ namespace CTExample
         {
             if (target == BuildTarget.iOS)
             {
+                // The SDK adds its own push extensions when they are on in CleverTap Settings; don't add a second set
+                CleverTapSettings sdkSettings = AssetDatabase.LoadAssetAtPath<CleverTapSettings>(CleverTapSettings.settingsPath);
+                if (sdkSettings != null && (sdkSettings.CleverTapIOSEnableRichPush || sdkSettings.CleverTapIOSEnablePushTemplates))
+                {
+                    Debug.Log("[CTExample] Push extensions are on in CleverTap Settings; skipping the sample's own extensions.");
+                    return;
+                }
+
                 try
                 {
                     Debug.Log("[CTExample] IOSPushNotificationsPostBuildProcessor");

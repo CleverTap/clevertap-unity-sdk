@@ -1,7 +1,10 @@
 package com.clevertap.unity;
 
+import android.app.Notification;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.location.Location;
+import android.service.notification.StatusBarNotification;
 import android.os.Build.VERSION_CODES;
 import android.text.TextUtils;
 import android.util.Log;
@@ -75,6 +78,33 @@ public class CleverTapUnityPlugin {
         }
 
         return instance;
+    }
+
+    public static void getActiveNotificationCount(Context context, int callbackId) {
+        int count = 0;
+        try {
+            NotificationManager notificationManager =
+                    (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                for (StatusBarNotification notification : notificationManager.getActiveNotifications()) {
+                    // A group summary stands for the notifications under it, so don't count it twice
+                    if ((notification.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) == 0) {
+                        count++;
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.e(LOG_TAG, "getActiveNotificationCount error", t);
+        }
+
+        JSONObject json = new JSONObject();
+        try {
+            json.put("callbackId", callbackId);
+            json.put("count", count);
+        } catch (JSONException e) {
+            Log.e(LOG_TAG, "getActiveNotificationCount json error", e);
+        }
+        CleverTapMessageSender.getInstance().send(CleverTapUnityCallback.CLEVERTAP_ACTIVE_NOTIFICATION_COUNT, json.toString());
     }
 
     public static void createNotificationChannel(Context context, String channelId, String channelName, String channelDescription, int importance, boolean showBadge) {
@@ -310,6 +340,15 @@ public class CleverTapUnityPlugin {
         }
     }
 
+    public void onUserLogin(final String jsonString, final String cleverTapID) {
+        try {
+            Map<String, Object> profile = JsonConverter.fromJsonWithConvertedDateValues(jsonString);
+            clevertap.onUserLogin(profile, cleverTapID);
+        } catch (Throwable t) {
+            Log.e(LOG_TAG, "onUserLogin with cleverTapID error", t);
+        }
+    }
+
     public void profilePush(final String jsonString) {
         try {
             Map<String, Object> profile = JsonConverter.fromJsonWithConvertedDateValues(jsonString);
@@ -517,8 +556,10 @@ public class CleverTapUnityPlugin {
     }
 
     public void getUserEventLogCount(final String eventName, PluginIntCallback callback) {
+        // The SDK (9.0.0+) throws IllegalStateException for a null event name, which would kill the
+        // background thread and never call back.
         backgroundExecutor.execute(
-                () -> clevertap.getUserEventLogCount(eventName),
+                () -> eventName == null ? 0 : clevertap.getUserEventLogCount(eventName),
                 callback::Invoke
         );
     }
@@ -534,7 +575,7 @@ public class CleverTapUnityPlugin {
 
     public void getUserEventLog(final String eventName, PluginCallback callback) {
         backgroundExecutor.execute(
-                () -> clevertap.getUserEventLog(eventName),
+                () -> eventName == null ? null : clevertap.getUserEventLog(eventName),
                 result -> callback.Invoke(JsonConverter.userEventLogToJSON(result).toString())
         );
     }
@@ -662,7 +703,12 @@ public class CleverTapUnityPlugin {
     }
 
     public String getInboxMessageForId(String messageId) {
-        return clevertap.getInboxMessageForId(messageId).getData().toString();
+        // The SDK returns null for an unknown or deleted message id.
+        CTInboxMessage message = clevertap.getInboxMessageForId(messageId);
+        if (message == null || message.getData() == null) {
+            return "{}";
+        }
+        return message.getData().toString();
     }
 
     public void deleteInboxMessageForId(String messageId) {
@@ -1330,6 +1376,16 @@ public class CleverTapUnityPlugin {
         }
     }
 
+    private static String optStringWithFallback(JSONObject object, String key, String fallbackKey) throws JSONException {
+        if (object.has(key)) {
+            return object.getString(key);
+        }
+        if (object.has(fallbackKey)) {
+            return object.getString(fallbackKey);
+        }
+        return null;
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static CTInboxStyleConfig toStyleConfig(JSONObject object) throws JSONException {
         CTInboxStyleConfig styleConfig = new CTInboxStyleConfig();
@@ -1355,14 +1411,19 @@ public class CleverTapUnityPlugin {
         if (object.has("backButtonColor")) {
             styleConfig.setBackButtonColor(object.getString("backButtonColor"));
         }
-        if (object.has("selectedTabColor")) {
-            styleConfig.setSelectedTabColor(object.getString("selectedTabColor"));
+        // Tab keys accept the Android names and, when those are not set, the iOS names, so the same
+        // style dictionary works on both platforms.
+        String selectedTabColor = optStringWithFallback(object, "selectedTabColor", "tabSelectedTextColor");
+        if (selectedTabColor != null) {
+            styleConfig.setSelectedTabColor(selectedTabColor);
         }
-        if (object.has("unselectedTabColor")) {
-            styleConfig.setUnselectedTabColor(object.getString("unselectedTabColor"));
+        String unselectedTabColor = optStringWithFallback(object, "unselectedTabColor", "tabUnSelectedTextColor");
+        if (unselectedTabColor != null) {
+            styleConfig.setUnselectedTabColor(unselectedTabColor);
         }
-        if (object.has("selectedTabIndicatorColor")) {
-            styleConfig.setSelectedTabIndicatorColor(object.getString("selectedTabIndicatorColor"));
+        String selectedTabIndicatorColor = optStringWithFallback(object, "selectedTabIndicatorColor", "tabSelectedBgColor");
+        if (selectedTabIndicatorColor != null) {
+            styleConfig.setSelectedTabIndicatorColor(selectedTabIndicatorColor);
         }
         if (object.has("tabBackgroundColor")) {
             styleConfig.setTabBackgroundColor(object.getString("tabBackgroundColor"));
