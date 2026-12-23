@@ -534,6 +534,8 @@ Before you ship:
 - If you turn on **Add App Group**, register the App Group in your Apple Developer account and include it in all three profiles.
 - The extensions need iOS 15 or higher and the CocoaPods integration of the External Dependency Manager.
 - If your project already adds its own push extensions, leave these settings off, or you will have two of each.
+- If you turn any of these settings off later, build into a new folder or choose **Replace**. An **Append** build keeps the extensions and App Group from the previous build.
+- **Record Push Impressions** always uses the account of the default environment in CleverTap Settings. If a development build switches to another environment with `SelectCleverTapEnvironmentCredential`, its push impressions still go to the default one.
 
 #### Delete Notification Channel
 

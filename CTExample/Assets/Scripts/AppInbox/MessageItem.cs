@@ -171,8 +171,9 @@ namespace CTExample
 
         private void ReadMessage()
         {
-            _onReadAction?.Invoke(_messageData?.Id);
+            // Hide the indicator first: the read action can refresh the list and reuse this item for another message
             _unReadIndicator.SetActive(false);
+            _onReadAction?.Invoke(_messageData?.Id);
         }
 
         private void OnDeleteButtonClick()
