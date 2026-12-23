@@ -504,13 +504,13 @@ By default, a push that arrives while the game is open is handled by the **Prese
 // During a match: no banner and no sound; the push waits in Notification Center
 CleverTap.SetForegroundPushMode(CleverTapForegroundPushMode.NotificationCenterOnly);
 
-// Back in the menus: show pushes as a banner, like when the game is in the background
+// Back in the menus: show pushes as a banner
 CleverTap.SetForegroundPushMode(CleverTapForegroundPushMode.ShowBanner);
 ```
 
 | Mode | What happens |
 |------|--------------|
-| `ShowBanner` | Banner, sound and badge. Default when the setting is on. |
+| `ShowBanner` | Banner, sound and badge. A push the player does not tap is not kept in Notification Center. Default when the setting is on. |
 | `OpenImmediately` | No banner. The push is handled as if it was tapped: its deep link opens and a Notification Clicked event is recorded. Default when the setting is off. |
 | `NotificationCenterOnly` | No banner, no sound, nothing opens. The player can open the push later from Notification Center. |
 

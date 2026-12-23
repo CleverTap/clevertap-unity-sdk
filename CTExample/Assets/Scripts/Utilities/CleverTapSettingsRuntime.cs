@@ -5,6 +5,8 @@ using CleverTapSDK.Utilities;
 using UnityEngine;
 #if UNITY_WEBGL && !UNITY_EDITOR
 using System.Threading.Tasks;
+#endif
+#if (UNITY_WEBGL || UNITY_ANDROID) && !UNITY_EDITOR
 using UnityEngine.Networking;
 #endif
 
@@ -111,14 +113,30 @@ namespace CTExample
 #if !(UNITY_WEBGL && !UNITY_EDITOR)
         private static CleverTapSettingsRuntime LoadSettings()
         {
-            if (File.Exists(jsonPath))
+            string json = ReadSettingsJson();
+            if (!string.IsNullOrEmpty(json))
             {
-                string json = File.ReadAllText(jsonPath);
                 return JsonUtility.FromJson<CleverTapSettingsRuntime>(json);
             }
             Logger.LogWarning("CleverTapSettings JSON not found. \n" +
                 "If you want to use CleverTapSettings runtime, check the CleverTapSettings \"Save to streaming assets\" option.");
             return null;
+        }
+
+        private static string ReadSettingsJson()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // On Android, StreamingAssets are inside the APK, so File cannot read them.
+            // The file is local and small, so waiting for the request here is fine.
+            using (UnityWebRequest request = UnityWebRequest.Get(jsonPath))
+            {
+                request.SendWebRequest();
+                while (!request.isDone) { }
+                return request.result == UnityWebRequest.Result.Success ? request.downloadHandler.text : null;
+            }
+#else
+            return File.Exists(jsonPath) ? File.ReadAllText(jsonPath) : null;
+#endif
         }
 #endif
 

@@ -13,7 +13,7 @@ namespace CleverTapSDK
         OpenImmediately = 0,
 
         /// <summary>
-        /// Banner, sound and badge, the same as when the game is in the background.
+        /// Banner, sound and badge. A push the player does not tap is not kept in Notification Center.
         /// Default when "Present notification on foreground" is on.
         /// </summary>
         ShowBanner = 1,
