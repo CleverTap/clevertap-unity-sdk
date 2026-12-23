@@ -41,12 +41,23 @@ public class CleverTapUnityAPI {
      */
     public static synchronized void setCleverTapApiInstance(CleverTapAPI cleverTapApi) {
         if (cleverTapApi != null) {
-            cleverTapApi.setLibrary(LIBRARY_NAME);
-            if (unitySdkVersion > 0) {
-                cleverTapApi.setCustomSdkVersion(LIBRARY_NAME, unitySdkVersion);
-            }
+            registerLibrary(null, cleverTapApi);
             CleverTapUnityPlugin.setCleverTapApiInstance(cleverTapApi);
             CleverTapUnityCallbackHandler.getInstance().attachToApiInstance(cleverTapApi);
+        }
+    }
+
+    /**
+     * Registers the library name and version when the plugin is created, for apps that set their own instance or use
+     * the default one without calling {@link #initialize(Context)}.
+     */
+    static synchronized void registerLibrary(Context context, CleverTapAPI cleverTapApi) {
+        if (unitySdkVersion == 0 && context != null) {
+            unitySdkVersion = readUnitySdkVersion(context);
+        }
+        cleverTapApi.setLibrary(LIBRARY_NAME);
+        if (unitySdkVersion > 0) {
+            cleverTapApi.setCustomSdkVersion(LIBRARY_NAME, unitySdkVersion);
         }
     }
 

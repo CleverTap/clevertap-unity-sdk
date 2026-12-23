@@ -71,6 +71,7 @@ public class CleverTapUnityPlugin {
         }
 
         if (cleverTapInstance != null) {
+            CleverTapUnityAPI.registerLibrary(context, cleverTapInstance);
             instance = new CleverTapUnityPlugin(cleverTapInstance);
             Log.d(LOG_TAG, "Initialized with instance " + cleverTapInstance);
         } else {

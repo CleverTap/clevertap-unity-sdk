@@ -34,6 +34,8 @@ namespace CleverTapSDK.Private
 
         private const string RecordPushImpressionsMacro = "RECORD_PUSH_IMPRESSIONS";
         private const string InfoPlist = "Info.plist";
+        // Read by CleverTapUnityManager.mm (app) and by the generated NotificationService.m (extension)
+        private const string AppGroupPlistKey = "CleverTapUnityAppGroup";
         private const string SwiftSupportFile = "SwiftSupport.swift";
         private const string SwiftVersion = "5.0";
         private const string LogPrefix = "[CleverTap]";
@@ -48,13 +50,18 @@ namespace CleverTapSDK.Private
             }
 
             CleverTapSettings settings = AssetDatabase.LoadAssetAtPath<CleverTapSettings>(CleverTapSettings.settingsPath);
-            if (settings == null || (!settings.CleverTapIOSEnableRichPush && !settings.CleverTapIOSEnablePushTemplates))
-            {
-                return;
-            }
+            bool richPush = settings != null && settings.CleverTapIOSEnableRichPush;
+            bool pushTemplates = settings != null && settings.CleverTapIOSEnablePushTemplates;
 
             try
             {
+                CheckLeftoverTargets(path, richPush, pushTemplates);
+                bool shareId = richPush && settings.CleverTapIOSRecordPushImpressions && settings.CleverTapIOSAddAppGroup;
+                SetAppGroupInAppPlist(path, shareId ? AppGroup : null);
+                if (!richPush && !pushTemplates)
+                {
+                    return;
+                }
                 AddPushExtensions(path, settings);
             }
             catch (BuildFailedException)
@@ -67,12 +74,59 @@ namespace CleverTapSDK.Private
             }
         }
 
+        private static string AppGroup => $"group.{Application.identifier}";
+
+        /// <summary>
+        /// An Append build keeps the targets of the previous build and Unity cannot remove a target, so stop when an
+        /// extension whose setting is now off is still in the project. It would ship in the app without its pod.
+        /// </summary>
+        private static void CheckLeftoverTargets(string buildPath, bool richPush, bool pushTemplates)
+        {
+            PBXProject proj = new PBXProject();
+            proj.ReadFromFile(PBXProject.GetPBXProjectPath(buildPath));
+
+            var leftovers = new List<string>();
+            if (!richPush && !string.IsNullOrEmpty(proj.TargetGuidByName(ServiceExtensionName)))
+            {
+                leftovers.Add(ServiceExtensionName);
+            }
+            if (!pushTemplates && !string.IsNullOrEmpty(proj.TargetGuidByName(ContentExtensionName)))
+            {
+                leftovers.Add(ContentExtensionName);
+            }
+            if (leftovers.Count > 0)
+            {
+                throw new BuildFailedException($"{LogPrefix} {string.Join(" and ", leftovers)} is turned off in {CleverTapSettingsWindow.ITEM_NAME} but is still in the Xcode project from an earlier build. Build again and choose Replace, or build into a new folder.");
+            }
+        }
+
+        /// <summary>Tells the app where to share its CleverTap ID with the service extension; null removes the key.</summary>
+        private static void SetAppGroupInAppPlist(string buildPath, string appGroup)
+        {
+            string plistPath = Path.Combine(buildPath, InfoPlist);
+            var plist = new PlistDocument();
+            plist.ReadFromFile(plistPath);
+            if (appGroup != null)
+            {
+                plist.root.SetString(AppGroupPlistKey, appGroup);
+            }
+            else if (!plist.root.values.Remove(AppGroupPlistKey))
+            {
+                return;
+            }
+            plist.WriteToFile(plistPath);
+        }
+
         private static void AddPushExtensions(string buildPath, CleverTapSettings settings)
         {
             bool recordImpressions = settings.CleverTapIOSEnableRichPush && settings.CleverTapIOSRecordPushImpressions;
             if (settings.CleverTapIOSRecordPushImpressions && !settings.CleverTapIOSEnableRichPush)
             {
                 Debug.LogWarning($"{LogPrefix} Record Push Impressions needs Enable Rich Push, so impressions are not recorded.");
+            }
+            if (recordImpressions && !settings.CleverTapIOSAddAppGroup)
+            {
+                Debug.LogWarning($"{LogPrefix} Record Push Impressions is on without Add App Group. The extension then cannot read the player's CleverTap ID, so Notification Viewed events can be recorded on a different profile.");
             }
 
             string projPath = PBXProject.GetPBXProjectPath(buildPath);
@@ -118,22 +172,19 @@ namespace CleverTapSDK.Private
             Debug.Log($"{LogPrefix} Added iOS push extensions: {string.Join(", ", addedTargets.Select(t => t.name))}");
         }
 
-        /// <summary>Adds the extension target once; an Append build that already has it keeps it.</summary>
+        /// <summary>Adds the extension target once; an Append build that already has it keeps it, with the current IDs.</summary>
         private static string AddExtensionTarget(PBXProject proj, string appTargetGuid, string name, string[] files, string[] frameworks)
         {
             string existing = proj.TargetGuidByName(name);
             if (!string.IsNullOrEmpty(existing))
             {
+                // The bundle ID, team or iOS version may have changed since the project was generated
+                SetTargetIdentity(proj, existing, name);
                 return existing;
             }
 
-            string guid = proj.AddAppExtension(appTargetGuid, name, $"{Application.identifier}.{name}", $"{name}/{InfoPlist}");
-
-            string teamId = PlayerSettings.iOS.appleDeveloperTeamID;
-            if (!string.IsNullOrEmpty(teamId))
-            {
-                proj.SetTeamId(guid, teamId);
-            }
+            string guid = proj.AddAppExtension(appTargetGuid, name, ExtensionBundleId(name), $"{name}/{InfoPlist}");
+            SetTargetIdentity(proj, guid, name);
 
             proj.AddFile($"{name}/{InfoPlist}", $"{name}/{InfoPlist}");
             // Add*BuildPhase returns the phase if it already exists
@@ -153,10 +204,23 @@ namespace CleverTapSDK.Private
                 proj.AddFrameworkToProject(guid, framework, true);
             }
 
-            proj.SetBuildProperty(guid, "IPHONEOS_DEPLOYMENT_TARGET", ExtensionDeploymentTarget());
             proj.SetBuildProperty(guid, "TARGETED_DEVICE_FAMILY", "1,2");
             proj.SetBuildProperty(guid, "SWIFT_VERSION", SwiftVersion);
             return guid;
+        }
+
+        private static string ExtensionBundleId(string name) => $"{Application.identifier}.{name}";
+
+        private static void SetTargetIdentity(PBXProject proj, string guid, string name)
+        {
+            proj.SetBuildProperty(guid, "PRODUCT_BUNDLE_IDENTIFIER", ExtensionBundleId(name));
+            proj.SetBuildProperty(guid, "IPHONEOS_DEPLOYMENT_TARGET", ExtensionDeploymentTarget());
+
+            string teamId = PlayerSettings.iOS.appleDeveloperTeamID;
+            if (!string.IsNullOrEmpty(teamId))
+            {
+                proj.SetTeamId(guid, teamId);
+            }
         }
 
         private static string ExtensionDeploymentTarget()
@@ -171,18 +235,16 @@ namespace CleverTapSDK.Private
 
         private static void AddAppGroup(string projPath, PBXProject proj, string appTargetGuid, List<(string name, string guid)> extensions)
         {
-            string group = $"group.{Application.identifier}";
-
             string appEntitlements = proj.GetEntitlementFilePathForTarget(appTargetGuid)
                 ?? "Unity-iPhone/Unity-iPhone.entitlements";
             var appCapabilities = new ProjectCapabilityManager(projPath, appEntitlements, targetGuid: appTargetGuid);
-            appCapabilities.AddAppGroups(new[] { group });
+            appCapabilities.AddAppGroups(new[] { AppGroup });
             appCapabilities.WriteToFile();
 
             foreach (var (name, guid) in extensions)
             {
                 var capabilities = new ProjectCapabilityManager(projPath, $"{name}/{name}.entitlements", targetGuid: guid);
-                capabilities.AddAppGroups(new[] { group });
+                capabilities.AddAppGroups(new[] { AppGroup });
                 capabilities.WriteToFile();
             }
         }
@@ -289,8 +351,27 @@ namespace CleverTapSDK.Private
                 "// Generated by the CleverTap Unity SDK. Downloads and attaches push images, GIFs and video.",
                 "@implementation NotificationService",
                 "",
+                "#if RECORD_PUSH_IMPRESSIONS",
+                "// An extension has its own storage, so CleverTap would give it its own ID. Use the ID the game shared in the",
+                "// App Group, so the event is recorded on the player's profile. The key is where the CleverTap SDK keeps its ID.",
+                "- (void)useCleverTapIDOfApp {",
+                "    NSString *appGroup = [[NSBundle mainBundle] objectForInfoDictionaryKey:@\"CleverTapUnityAppGroup\"];",
+                "    NSString *accountId = [[NSBundle mainBundle] objectForInfoDictionaryKey:@\"CleverTapAccountID\"];",
+                "    if (appGroup.length == 0 || accountId.length == 0) {",
+                "        return;",
+                "    }",
+                "    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:appGroup];",
+                "    NSString *cleverTapID = [shared stringForKey:[@\"CleverTapUnityID:\" stringByAppendingString:accountId]];",
+                "    if (cleverTapID.length > 0) {",
+                "        NSString *key = [NSString stringWithFormat:@\"WizRocket%@:deviceId\", accountId];",
+                "        [[NSUserDefaults standardUserDefaults] setObject:cleverTapID forKey:key];",
+                "    }",
+                "}",
+                "#endif",
+                "",
                 "- (void)didReceiveNotificationRequest:(UNNotificationRequest *)request withContentHandler:(void (^)(UNNotificationContent * _Nonnull))contentHandler {",
                 "#if RECORD_PUSH_IMPRESSIONS",
+                "    [self useCleverTapIDOfApp];",
                 "    // Records the Notification Viewed event for this push",
                 "    [[CleverTap sharedInstance] recordNotificationViewedEventWithData:request.content.userInfo];",
                 "#endif",
@@ -428,6 +509,10 @@ namespace CleverTapSDK.Private
                 root.SetString("CleverTapSpikyProxyDomain", credentials.CleverTapSpikyProxyDomain);
             }
             root.SetBoolean("CleverTapDisableIDFV", settings.CleverTapDisableIDFV);
+            if (settings.CleverTapIOSAddAppGroup)
+            {
+                root.SetString(AppGroupPlistKey, AppGroup);
+            }
         }
 
         #endregion

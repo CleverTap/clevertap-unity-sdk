@@ -485,7 +485,7 @@ The last argument, `showBadge`, controls the app icon badge on Android: when it 
 
 #### Get the number of notifications in the tray
 
-Use this to build your own badge, for example an unread indicator in your game's UI, or an app icon badge on Android with a launcher badge library of your choice. It returns how many of your app's notifications are currently shown in the notification tray (Android) or Notification Center (iOS). Notifications the user has opened or dismissed are not counted.
+Use this to build your own badge, for example an unread indicator in your game's UI, or an app icon badge on Android with a launcher badge library of your choice. It returns how many of your app's notifications are currently shown in the notification tray (Android) or Notification Center (iOS). Dismissed notifications are not counted. A tapped notification is not counted either, unless it is set to stay in the tray after a tap; CleverTap's standard notifications are removed when tapped.
 
 ```csharp
 CleverTap.GetActiveNotificationCount(count => {
@@ -526,7 +526,7 @@ iOS needs app extensions to show images and video in a push, or CleverTap push t
 |---------|--------------|
 | **Enable Rich Push** | A Notification Service Extension that downloads the push image, GIF or video. |
 | **Enable Push Templates** | A Notification Content Extension that shows CleverTap push templates. |
-| **Record Push Impressions** | Records a Notification Viewed event when the push arrives. Needs **Enable Rich Push**. |
+| **Record Push Impressions** | Records a Notification Viewed event when a visible push with `mutable-content` set to `1` arrives. Silent pushes are not recorded. Needs **Enable Rich Push**, and **Add App Group** to record the event on the right player. |
 | **Add App Group** | Adds the App Group `group.<your bundle ID>` to the app and the extensions. |
 
 Then build for iOS. The extensions are named `CleverTapNotificationService` and `CleverTapNotificationContent`, with bundle IDs `<your bundle ID>.CleverTapNotificationService` and `<your bundle ID>.CleverTapNotificationContent`.
@@ -536,7 +536,8 @@ Before you ship:
 - If you turn on **Add App Group**, register the App Group in your Apple Developer account and include it in all three profiles.
 - The extensions need iOS 15 or higher and the CocoaPods integration of the External Dependency Manager.
 - If your project already adds its own push extensions, leave these settings off, or you will have two of each.
-- If you turn any of these settings off later, build into a new folder or choose **Replace**. An **Append** build keeps the extensions and App Group from the previous build.
+- Turn on **Add App Group** together with **Record Push Impressions**. The game uses the App Group to share the player's CleverTap ID with the extension. Without it, the event can be recorded on a different profile, for example when you use your own CleverTap IDs or when a second player logs in on the same device.
+- If you turn any of these settings off later, build into a new folder or choose **Replace**. An **Append** build keeps the App Group from the previous build, and stops with an error if an extension you turned off is still in the Xcode project.
 - **Record Push Impressions** always uses the account of the default environment in CleverTap Settings. If a development build switches to another environment with `SelectCleverTapEnvironmentCredential`, its push impressions still go to the default one.
 
 #### Delete Notification Channel

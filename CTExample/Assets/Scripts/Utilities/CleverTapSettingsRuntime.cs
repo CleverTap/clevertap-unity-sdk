@@ -127,11 +127,16 @@ namespace CTExample
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             // On Android, StreamingAssets are inside the APK, so File cannot read them.
-            // The file is local and small, so waiting for the request here is fine.
+            // The file is local and small, so waiting here is fine. The time limit is a safety net against a freeze.
+            const double TimeoutSeconds = 3;
             using (UnityWebRequest request = UnityWebRequest.Get(jsonPath))
             {
                 request.SendWebRequest();
-                while (!request.isDone) { }
+                double giveUpAt = Time.realtimeSinceStartupAsDouble + TimeoutSeconds;
+                while (!request.isDone && Time.realtimeSinceStartupAsDouble < giveUpAt)
+                {
+                    System.Threading.Thread.Sleep(1);
+                }
                 return request.result == UnityWebRequest.Result.Success ? request.downloadHandler.text : null;
             }
 #else

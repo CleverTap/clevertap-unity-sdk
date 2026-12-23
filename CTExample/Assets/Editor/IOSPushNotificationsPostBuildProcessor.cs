@@ -52,6 +52,14 @@ namespace CTExample
                 CleverTapSettings sdkSettings = AssetDatabase.LoadAssetAtPath<CleverTapSettings>(CleverTapSettings.settingsPath);
                 if (sdkSettings != null && (sdkSettings.CleverTapIOSEnableRichPush || sdkSettings.CleverTapIOSEnablePushTemplates))
                 {
+                    // An Append build keeps the sample's extensions from an earlier build, next to the SDK's
+                    PBXProject existing = new PBXProject();
+                    existing.ReadFromFile(PBXProject.GetPBXProjectPath(path));
+                    if (!string.IsNullOrEmpty(existing.TargetGuidByName(CTExampleNotificationService))
+                        || !string.IsNullOrEmpty(existing.TargetGuidByName(CTExampleNotificationContent)))
+                    {
+                        throw new BuildFailedException("[CTExample] The Xcode project still has the sample's push extensions from an earlier build. Build again and choose Replace, or build into a new folder.");
+                    }
                     Debug.Log("[CTExample] Push extensions are on in CleverTap Settings; skipping the sample's own extensions.");
                     return;
                 }

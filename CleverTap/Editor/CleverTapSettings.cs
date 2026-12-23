@@ -56,7 +56,8 @@ namespace CleverTapSDK.Private
 
         /// <summary>
         /// Records a Notification Viewed event when a push arrives, from the Notification Service Extension.
-        /// Needs CleverTapIOSEnableRichPush. Default value is false.
+        /// Needs CleverTapIOSEnableRichPush. Turn on CleverTapIOSAddAppGroup too, so the event is recorded on the
+        /// player's profile. Default value is false.
         /// </summary>
         public bool CleverTapIOSRecordPushImpressions;
 
