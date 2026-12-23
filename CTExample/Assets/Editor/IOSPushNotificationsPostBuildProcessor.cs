@@ -61,6 +61,10 @@ namespace CTExample
                         throw new BuildFailedException("[CTExample] The Xcode project still has the sample's push extensions from an earlier build. Build again and choose Replace, or build into a new folder.");
                     }
                     Debug.Log("[CTExample] Push extensions are on in CleverTap Settings; skipping the sample's own extensions.");
+                    if (!sdkSettings.CleverTapIOSEnableRichPush || !sdkSettings.CleverTapIOSEnablePushTemplates || !sdkSettings.CleverTapIOSRecordPushImpressions)
+                    {
+                        Debug.LogWarning("[CTExample] The sample's own extensions cover rich push, push templates and push impressions. Turn on all three in CleverTap Settings to keep testing all of them.");
+                    }
                     return;
                 }
 

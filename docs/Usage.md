@@ -527,7 +527,7 @@ iOS needs app extensions to show images and video in a push, or CleverTap push t
 | **Enable Rich Push** | A Notification Service Extension that downloads the push image, GIF or video. |
 | **Enable Push Templates** | A Notification Content Extension that shows CleverTap push templates. |
 | **Record Push Impressions** | Records a Notification Viewed event when a visible push with `mutable-content` set to `1` arrives. Silent pushes are not recorded. Needs **Enable Rich Push**, and **Add App Group** to record the event on the right player. |
-| **Add App Group** | Adds the App Group `group.<your bundle ID>` to the app and the extensions. |
+| **Add App Group** | Adds the App Group `group.<your bundle ID>` to the app and the extensions. App Groups the app already has are kept. |
 
 Then build for iOS. The extensions are named `CleverTapNotificationService` and `CleverTapNotificationContent`, with bundle IDs `<your bundle ID>.CleverTapNotificationService` and `<your bundle ID>.CleverTapNotificationContent`.
 

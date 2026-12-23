@@ -165,7 +165,7 @@ namespace CleverTapSDK.Private
 
             if (settings.CleverTapIOSAddAppGroup)
             {
-                AddAppGroup(projPath, proj, appTargetGuid, addedTargets);
+                AddAppGroup(buildPath, projPath, proj, appTargetGuid, addedTargets);
             }
 
             AddPods(buildPath, settings, recordImpressions);
@@ -233,12 +233,17 @@ namespace CleverTapSDK.Private
             return MinimumExtensionIOSVersion;
         }
 
-        private static void AddAppGroup(string projPath, PBXProject proj, string appTargetGuid, List<(string name, string guid)> extensions)
+        private static void AddAppGroup(string buildPath, string projPath, PBXProject proj, string appTargetGuid, List<(string name, string guid)> extensions)
         {
             string appEntitlements = proj.GetEntitlementFilePathForTarget(appTargetGuid)
                 ?? "Unity-iPhone/Unity-iPhone.entitlements";
+
+            // AddAppGroups replaces the whole list, so pass the groups the game already has, e.g. for a widget.
+            // The extensions only have the group added here; on an Append build after a bundle ID change it is outdated.
+            var outdated = extensions.SelectMany(e => ReadAppGroups(buildPath, $"{e.name}/{e.name}.entitlements"));
+            string[] appGroups = ReadAppGroups(buildPath, appEntitlements).Except(outdated).Append(AppGroup).Distinct().ToArray();
             var appCapabilities = new ProjectCapabilityManager(projPath, appEntitlements, targetGuid: appTargetGuid);
-            appCapabilities.AddAppGroups(new[] { AppGroup });
+            appCapabilities.AddAppGroups(appGroups);
             appCapabilities.WriteToFile();
 
             foreach (var (name, guid) in extensions)
@@ -247,6 +252,20 @@ namespace CleverTapSDK.Private
                 capabilities.AddAppGroups(new[] { AppGroup });
                 capabilities.WriteToFile();
             }
+        }
+
+        private static List<string> ReadAppGroups(string buildPath, string entitlementsPath)
+        {
+            string path = Path.Combine(buildPath, entitlementsPath);
+            if (!File.Exists(path))
+            {
+                return new List<string>();
+            }
+            var plist = new PlistDocument();
+            plist.ReadFromFile(path);
+            return plist.root.values.TryGetValue("com.apple.security.application-groups", out PlistElement groups)
+                ? groups.AsArray().values.Select(g => g.AsString()).ToList()
+                : new List<string>();
         }
 
         private static void AddPods(string buildPath, CleverTapSettings settings, bool recordImpressions)
@@ -385,6 +404,11 @@ namespace CleverTapSDK.Private
             if (recordImpressions)
             {
                 AddCredentials(plist.root, settings);
+                if (settings.CleverTapIOSAddAppGroup)
+                {
+                    // Same key as in the app's Info.plist; useCleverTapIDOfApp above reads it from the extension's own plist
+                    plist.root.SetString(AppGroupPlistKey, AppGroup);
+                }
             }
             File.WriteAllText(Path.Combine(dir, InfoPlist), plist.WriteToString());
         }
@@ -509,10 +533,6 @@ namespace CleverTapSDK.Private
                 root.SetString("CleverTapSpikyProxyDomain", credentials.CleverTapSpikyProxyDomain);
             }
             root.SetBoolean("CleverTapDisableIDFV", settings.CleverTapDisableIDFV);
-            if (settings.CleverTapIOSAddAppGroup)
-            {
-                root.SetString(AppGroupPlistKey, AppGroup);
-            }
         }
 
         #endregion

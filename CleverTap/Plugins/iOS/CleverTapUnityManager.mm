@@ -62,7 +62,7 @@
         [self.cleverTap setCustomSdkVersion:@"Unity" version:[unitySdkVersion intValue]];
     }
     // The profile may have been initialized before this class started listening for it
-    [self shareCleverTapID:[self.cleverTap profileGetCleverTapID] accountId:[self.cleverTap getAccountID]];
+    [self shareCleverTapID];
     self.callbackHandler = [CleverTapUnityCallbackHandler sharedInstance];
     [self.callbackHandler attachInstance:self.cleverTap];
     if (platformDidInit && shouldDisableBuffers) {
@@ -72,18 +72,27 @@
 
 // Sent on launch and each time a login changes the CleverTap ID
 - (void)onCleverTapProfileInitialized:(NSNotification *)notification {
-    [self shareCleverTapID:notification.userInfo[@"CleverTapID"] accountId:notification.userInfo[@"CleverTapAccountID"]];
+    [self shareCleverTapID];
 }
 
 // Saves the ID in the App Group, for the push extension that records Notification Viewed events. The App Group is in
 // Info.plist only when Record Push Impressions and Add App Group are on in CleverTap Settings.
-- (void)shareCleverTapID:(NSString *)cleverTapID accountId:(NSString *)accountId {
+- (void)shareCleverTapID {
     NSString *appGroup = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CleverTapUnityAppGroup"];
-    if (appGroup.length == 0 || cleverTapID.length == 0 || accountId.length == 0) {
+    if (appGroup.length == 0) {
         return;
     }
-    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:appGroup];
-    [shared setObject:cleverTapID forKey:[@"CleverTapUnityID:" stringByAppendingString:accountId]];
+    // The SDK posts the notification from a concurrent queue, so two of them can arrive out of order. Reading the
+    // current ID on the main queue makes the last write the latest ID.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSString *cleverTapID = [self.cleverTap profileGetCleverTapID];
+        NSString *accountId = [self.cleverTap getAccountID];
+        if (cleverTapID.length == 0 || accountId.length == 0) {
+            return;
+        }
+        NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:appGroup];
+        [shared setObject:cleverTapID forKey:[@"CleverTapUnityID:" stringByAppendingString:accountId]];
+    });
 }
 
 static BOOL platformDidInit = NO;

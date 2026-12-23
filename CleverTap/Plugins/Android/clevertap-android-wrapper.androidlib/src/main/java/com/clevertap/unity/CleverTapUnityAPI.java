@@ -23,7 +23,7 @@ public class CleverTapUnityAPI {
     private static final String UNITY_SDK_VERSION_KEY = "CLEVERTAP_UNITY_SDK_VERSION";
 
     // Unity SDK version as major * 10000 + minor * 100 + patch, written to the manifest at build time
-    private static int unitySdkVersion = 0;
+    private static volatile int unitySdkVersion = 0;
 
     /**
      * Initializes the CleverTap SDK for Unity. It is recommended to call this method
@@ -50,8 +50,12 @@ public class CleverTapUnityAPI {
     /**
      * Registers the library name and version when the plugin is created, for apps that set their own instance or use
      * the default one without calling {@link #initialize(Context)}.
+     * <p>
+     * Not synchronized on purpose: {@link CleverTapUnityPlugin#getInstance(Context)} calls this while holding its own
+     * lock, and {@link #setCleverTapApiInstance(CleverTapAPI)} takes the two locks in the opposite order, so locking
+     * here could deadlock. Registering twice is harmless.
      */
-    static synchronized void registerLibrary(Context context, CleverTapAPI cleverTapApi) {
+    static void registerLibrary(Context context, CleverTapAPI cleverTapApi) {
         if (unitySdkVersion == 0 && context != null) {
             unitySdkVersion = readUnitySdkVersion(context);
         }

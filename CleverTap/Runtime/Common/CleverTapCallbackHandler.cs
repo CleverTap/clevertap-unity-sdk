@@ -890,11 +890,16 @@ namespace CleverTapSDK.Common {
 
         public virtual void CleverTapActiveNotificationCountReceived(string message) {
             CleverTapLogger.Log("unity received active notification count: " + (!String.IsNullOrEmpty(message) ? message : "NULL"));
+            JSONClass json;
             try {
-                JSONClass json = (JSONClass)JSON.Parse(message);
-                BindingFactory.CleverTapBinding.ActiveNotificationCountReceived(json["callbackId"].AsInt, json["count"].AsInt);
+                json = (JSONClass)JSON.Parse(message);
             } catch {
                 CleverTapLogger.LogError("unable to parse json");
+                return;
+            }
+            // Outside the try, so an exception in the game's own callback is not reported as a parse error
+            if (json != null) {
+                BindingFactory.CleverTapBinding.ActiveNotificationCountReceived(json["callbackId"].AsInt, json["count"].AsInt);
             }
         }
 
