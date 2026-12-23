@@ -516,6 +516,8 @@ CleverTap.SetForegroundPushMode(CleverTapForegroundPushMode.ShowBanner);
 
 The choice lasts until the app is restarted. iOS only; it does nothing on Android, standalone and Editor builds.
 
+This works only when the SDK handles notifications, which is the default. If you turned off **CleverTapIOSUseUNUserNotificationCenter** and use your own `UNUserNotificationCenterDelegate`, this call has no effect: your delegate decides what happens to the push.
+
 #### iOS: rich push (images, GIFs, video) and push templates
 
 iOS needs app extensions to show images and video in a push, or CleverTap push templates such as carousels. The SDK can add them to the Xcode project for you. In **Assets > CleverTap Settings**, turn on:
